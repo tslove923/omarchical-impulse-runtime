@@ -1,0 +1,84 @@
+#!/usr/bin/env python3
+"""Verify the shipped upstream source, sole bridge adaptation, and plugin wiring.
+
+No network, Quickshell installation, or desktop session is required.
+"""
+import hashlib
+import json
+import re
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+VENDOR = ROOT / "vendor/ii"
+errors = []
+
+
+def check(condition, message):
+    if not condition:
+        errors.append(message)
+
+
+def digest(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def inside(base, relative):
+    path = base / relative
+    check(path.resolve().is_relative_to(base.resolve()), f"Path escapes source tree: {relative}")
+    return path
+
+
+provenance = json.loads((ROOT / "provenance/upstream.json").read_text())
+originals = provenance["originalFiles"]
+patch_file = ROOT / "provenance/integration-patches.json"
+patches = json.loads(patch_file.read_text()) if patch_file.is_file() else {}
+adapted = {"shell.qml", *patches}
+check(re.fullmatch(r"[a-f0-9]{40}", provenance["revision"]), "Invalid upstream revision")
+check(re.fullmatch(r"[a-f0-9]{40}", provenance["shapes"]["revision"]), "Invalid shapes revision")
+check(set(provenance.get("adaptedFiles", [])) == adapted,
+      "Adapted files must exactly match the entrypoint and documented integration patches")
+for relative, metadata in patches.items():
+    check(relative in originals, f"Patch references untracked file: {relative}")
+    check(metadata.get("originalSha256") == originals.get(relative), f"Patch original hash differs: {relative}")
+    check(bool(metadata.get("reason", "").strip()), f"Patch has no reason: {relative}")
+for relative, expected in originals.items():
+    path = inside(VENDOR, relative)
+    check(path.is_file(), f"Missing upstream file: {relative}")
+    if relative == "shell.qml":
+        check(digest(ROOT / "provenance/shell.upstream.qml") == expected,
+              "Archived original shell.qml does not match upstream hash")
+        if path.is_file():
+            check(path.read_bytes() == (ROOT / "provenance/entrypoint.qml").read_bytes(),
+                  "Adapted shell.qml differs from reviewed entrypoint.qml")
+    elif path.is_file():
+        check(digest(path) == patches.get(relative, {}).get("sha256", expected),
+              f"Modified upstream file not matching recorded integration patch: {relative}")
+actual = {p.relative_to(VENDOR).as_posix() for p in VENDOR.rglob("*") if p.is_file()}
+check(actual == set(originals), f"Vendor inventory differs: extra={sorted(actual - set(originals))}; missing={sorted(set(originals) - actual)}")
+
+imports = 0
+for path in VENDOR.rglob("*.qml"):
+    for reference in re.findall(r'^\s*import\s+["\']([^"\']+)["\']', path.read_text(), re.MULTILINE):
+        if reference.startswith(("/", "qrc:", "file:", "http:", "https:")):
+            continue
+        imports += 1
+        check((path.parent / reference).exists(),
+              f"Missing relative QML import in {path.relative_to(ROOT)}: {reference}")
+
+manifest = json.loads((ROOT / "manifest.json").read_text())
+for kind, relative in manifest["entryPoints"].items():
+    check(inside(ROOT, relative).is_file(), f"Missing {kind} entrypoint: {relative}")
+check((ROOT / "bin/ii-control-center").is_file(), "Missing runtime launcher")
+icon = json.loads((ROOT / "provenance/icon.json").read_text())
+icon_path = inside(ROOT, icon["path"])
+check(icon_path.is_file() and digest(icon_path) == icon["sha256"], "Previous plugin icon bytes changed")
+previous_icon = ROOT.parent / "omarchy-ii-control-center" / icon["path"]
+if previous_icon.is_file():
+    check(previous_icon.read_bytes() == icon_path.read_bytes(), "Icon differs from previous local plugin")
+
+if errors:
+    print("FAIL:\n" + "\n".join(f"- {message}" for message in errors), file=sys.stderr)
+    sys.exit(1)
+print(f"PASS: {len(originals)} upstream files verified; {len(adapted)} documented integration adaptations; "
+      f"{imports} relative imports resolve; manifest entrypoints and original icon verified.")

@@ -1,0 +1,126 @@
+#!/usr/bin/env bash
+# Explicit Arch/Omarchy dependency setup. Never run automatically at shell startup.
+set -euo pipefail
+
+mode=check
+allow_aur=false
+for arg in "$@"; do
+    case "$arg" in
+        --install) mode=install ;;
+        --check) mode=check ;;
+        --aur) allow_aur=true ;;
+        --help|-h)
+            printf '%s\n' 'Usage: setup-dependencies [--check|--install] [--aur]' \
+                'Default: read-only check. --install installs missing Arch packages, private Python venv and pinned fonts.' \
+                '--aur permits an already-installed yay/paru to install quickshell-git if qs is absent.'
+            exit 0 ;;
+        *) printf 'Unknown option: %s\n' "$arg" >&2; exit 2 ;;
+    esac
+done
+
+data_root="${XDG_DATA_HOME:-$HOME/.local/share}/omarchy-ii-native-control-center"
+venv="$data_root/venv"
+font_dir="${XDG_DATA_HOME:-$HOME/.local/share}/fonts/omarchy-ii-native-control-center"
+packages=(qt6-base qt6-declarative qt6-5compat qt6-svg qt6-imageformats qt6-multimedia
+    qt6-positioning qt6-wayland qt6-virtualkeyboard kirigami syntax-highlighting
+    networkmanager bluez bluez-utils wireplumber pipewire-pulse libpulse upower
+    brightnessctl ddcutil hyprsunset hyprpicker imagemagick wl-clipboard libnotify
+    jq curl git fontconfig python uv ydotool songrec easyeffects power-profiles-daemon
+    swappy tesseract tesseract-data-eng wf-recorder pavucontrol btop blueman nm-connection-editor)
+
+if ! command -v pacman >/dev/null; then
+    printf '%s\n' 'This setup targets Arch Linux/Omarchy; pacman was not found.' >&2
+    exit 1
+fi
+if [[ "$mode" == install && "$EUID" == 0 ]]; then
+    printf '%s\n' 'Run as your desktop user, not root; only pacman uses sudo.' >&2
+    exit 1
+fi
+
+missing=()
+for package in "${packages[@]}"; do
+    pacman -Q "$package" >/dev/null 2>&1 || missing+=("$package")
+done
+if ((${#missing[@]})); then
+    printf 'Missing Arch packages: %s\n' "${missing[*]}"
+    if [[ "$mode" == install ]]; then
+        # No refresh/-Sy: avoid creating an Arch partial-upgrade state.
+        sudo pacman -S --needed "${missing[@]}"
+    fi
+else
+    printf '%s\n' 'Arch dependency packages are installed.'
+fi
+
+if ! command -v qs >/dev/null; then
+    if [[ "$mode" == install && "$allow_aur" == true ]]; then
+        if command -v paru >/dev/null; then paru -S --needed quickshell-git
+        elif command -v yay >/dev/null; then yay -S --needed quickshell-git
+        else printf '%s\n' 'No paru/yay found. Install quickshell-git using your preferred reviewed AUR workflow.' >&2
+        fi
+    else
+        printf '%s\n' 'Quickshell missing: install quickshell-git (or use --install --aur with existing yay/paru).'
+    fi
+fi
+
+if [[ "$mode" == install ]]; then
+    mkdir -p "$data_root" "$font_dir"
+    # Upstream uses Python 3.12 and these exact pins. Do not replace an existing venv.
+    if [[ ! -x "$venv/bin/python" ]]; then uv venv --python 3.12 "$venv"; fi
+    uv pip install --python "$venv/bin/python" \
+        'materialyoucolor==2.0.10' 'pillow==11.1.0' 'numpy==2.2.2' 'opencv-contrib-python==4.12.0.88'
+
+    fetch_font() {
+        local url="$1" target="$2" digest="$3" actual tmp
+        if [[ -f "$target" ]]; then
+            actual=$(sha256sum "$target"); actual=${actual%% *}
+            [[ "$actual" == "$digest" ]] && return
+        fi
+        tmp=$(mktemp "$font_dir/.download.XXXXXX")
+        if ! curl --fail --location --retry 3 "$url" -o "$tmp"; then
+            printf 'Font download failed; temporary file: %s\n' "$tmp" >&2; return 1
+        fi
+        actual=$(sha256sum "$tmp"); actual=${actual%% *}
+        if [[ "$actual" != "$digest" ]]; then
+            printf 'Font checksum mismatch; retained for inspection: %s\n' "$tmp" >&2; return 1
+        fi
+        mv "$tmp" "$target"
+    }
+    fetch_font \
+        'https://raw.githubusercontent.com/end-4/google-sans-flex/251aa5abd30496368f634e54ce2a508fe5a2fdfa/GoogleSansFlex-VariableFont_GRAD%2CROND%2Copsz%2Cslnt%2Cwdth%2Cwght.ttf' \
+        "$font_dir/GoogleSansFlex.ttf" 2510a8b7a24beb1fe8163e9a49813ccfe96b5453444b9443d42665ca4fa320c9
+    fetch_font \
+        'https://raw.githubusercontent.com/google/material-design-icons/10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7/variablefont/MaterialSymbolsRounded%5BFILL%2CGRAD%2Copsz%2Cwght%5D.ttf' \
+        "$font_dir/MaterialSymbolsRounded.ttf" 7e74e36533ccee12c2b81e75bfcf3ccf123d3bb7e7e46d65d94445f23db0c97c
+    curl -fsSL --retry 3 'https://raw.githubusercontent.com/end-4/google-sans-flex/251aa5abd30496368f634e54ce2a508fe5a2fdfa/LICENSE' -o "$font_dir/GoogleSansFlex-LICENSE"
+    curl -fsSL --retry 3 'https://raw.githubusercontent.com/google/material-design-icons/10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7/LICENSE' -o "$font_dir/MaterialSymbols-LICENSE"
+    fc-cache -f "$font_dir"
+fi
+
+unresolved=0
+if command -v qs >/dev/null; then qs --version; else unresolved=1; fi
+if [[ -x "$venv/bin/python" ]]; then
+    "$venv/bin/python" -c 'import PIL, cv2, numpy, materialyoucolor; print("Python feature dependencies import successfully")' || unresolved=1
+else
+    printf 'Python environment missing: %s\n' "$venv"; unresolved=1
+fi
+for family in 'Google Sans Flex' 'Material Symbols Rounded'; do
+    if command -v fc-list >/dev/null && fc-list : family | grep -F "$family" >/dev/null; then
+        printf 'Font available: %s\n' "$family"
+    else printf 'Font missing: %s\n' "$family"; unresolved=1
+    fi
+done
+
+printf '\n%s\n' 'Service state (inspection only; nothing enabled or restarted):'
+if command -v systemctl >/dev/null; then
+    for unit in NetworkManager bluetooth power-profiles-daemon; do
+        printf '%s: ' "$unit"; systemctl is-active "$unit" 2>/dev/null || true
+    done
+    printf 'ydotool user service: '; systemctl --user is-active ydotool 2>/dev/null || true
+fi
+printf '\n%s\n' \
+    'Manual prerequisites: working NetworkManager/BlueZ/PipeWire and power-profiles-daemon.' \
+    'OSK requires a running ydotoold with a user-accessible socket/uinput setup; see docs/DEPENDENCIES.md.' \
+    'WARP is NOT configured by this installer: install cloudflare-warp-bin, start its daemon and enroll yourself.' \
+    'No service, uinput permissions, account enrollment or network state was changed by this script.'
+if [[ "$mode" == check && ${#missing[@]} -gt 0 ]]; then unresolved=1; fi
+exit "$unresolved"

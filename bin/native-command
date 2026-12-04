@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# Native apps should see their own Omarchy config, not the shell's private XDG.
+set -euo pipefail
+export XDG_CONFIG_HOME="${II_NATIVE_ORIGINAL_CONFIG_HOME:-$HOME/.config}"
+export XDG_STATE_HOME="${II_NATIVE_ORIGINAL_STATE_HOME:-$HOME/.local/state}"
+if [[ -n "${II_NATIVE_ORIGINAL_CACHE_HOME:-}" ]]; then
+    export XDG_CACHE_HOME="$II_NATIVE_ORIGINAL_CACHE_HOME"
+else
+    unset XDG_CACHE_HOME
+fi
+exec "$@"

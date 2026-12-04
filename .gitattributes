@@ -1,0 +1,6 @@
+# Upstream bytes are provenance-locked: do not normalize line endings or fix
+# inherited whitespace in source snapshots and patch context.
+vendor/** -text -whitespace
+provenance/shell.upstream.qml -text -whitespace
+provenance/patches/** -text -whitespace
+ui/assets/illogical-impulse.svg -text

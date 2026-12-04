@@ -1,0 +1,12 @@
+{
+  "modules/ii/notificationPopup/NotificationPopup.qml": {
+    "originalSha256": "7a1ba3848037aa13567190317f5b687c8d776c07b73e810cabb809636168c043",
+    "sha256": "770e7cb21422374a3cce091d97a7d47206c20167e6efef0fedbf09880195a655",
+    "reason": "Fix upstream config-key mismatch: Config.qml defines notifications.monitor, not forceMonitor."
+  },
+  "modules/common/Directories.qml": {
+    "originalSha256": "2839b33b2c7cf81afbe2a55b8bab90bdd8d2441ea901654c5f212127a292f74d",
+    "sha256": "84661330738d8e10d19be02b25611c22885f594f992b87cd8f12e1a8c75edcf8",
+    "reason": "Allow every upstream process, including Settings, to use the shell-only color adapter without changing Omarchy app themes."
+  }
+}

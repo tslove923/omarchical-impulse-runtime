@@ -1,0 +1,211 @@
+#!/usr/bin/env python3
+"""Own the upstream shell process and its private XDG profile; never redraw it."""
+import fcntl
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import time
+
+ROOT = Path(__file__).resolve().parent.parent
+SHELL = ROOT / "vendor/ii/shell.qml"
+BASE = Path(os.environ.get("II_NATIVE_HOME", str(Path(os.environ.get("XDG_STATE_HOME", Path.home() / ".local/state")) / "omarchy/ii-native")))
+CONFIG = BASE / "config/illogical-impulse/config.json"
+LOG = BASE / "runtime.log"
+QS = os.environ.get("II_NATIVE_QS") or shutil.which("qs") or shutil.which("quickshell")
+
+
+def environment():
+    env = os.environ.copy()
+    env["II_NATIVE_HOME"] = str(BASE)
+    env.setdefault("II_NATIVE_ORIGINAL_CONFIG_HOME", str(Path(env.get("XDG_CONFIG_HOME", Path.home() / ".config"))))
+    env.setdefault("II_NATIVE_ORIGINAL_STATE_HOME", str(Path(env.get("XDG_STATE_HOME", Path.home() / ".local/state"))))
+    env.setdefault("II_NATIVE_ORIGINAL_CACHE_HOME", str(Path(env.get("XDG_CACHE_HOME", Path.home() / ".cache"))))
+    for name, sub in (("XDG_CONFIG_HOME", "config"), ("XDG_STATE_HOME", "state"), ("XDG_CACHE_HOME", "cache")):
+        env[name] = str(BASE / sub)
+    env.setdefault("ILLOGICAL_IMPULSE_VIRTUAL_ENV", str(Path(env.get("XDG_DATA_HOME", Path.home() / ".local/share")) / "omarchy-ii-native-control-center/venv"))
+    env.setdefault("QT_QUICK_CONTROLS_STYLE", "Basic")
+    env["II_NATIVE_COLOR_SCRIPT"] = str(ROOT / "bin/shell-colors")
+    return env
+
+
+def write_json(path, value):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temp = path.with_suffix(".tmp")
+    temp.write_text(json.dumps(value, indent=2) + "\n")
+    os.replace(temp, path)
+
+
+def prepare():
+    # Upstream uses Qt's app-specific paths. Seed parents before FileViews load.
+    for folder in ("config/illogical-impulse", "config/quickshell", "state/quickshell/user/generated", "cache/quickshell/notifications"):
+        (BASE / folder).mkdir(parents=True, exist_ok=True)
+    runtime_link = BASE / "config/quickshell/ii"
+    if runtime_link.is_symlink():
+        if runtime_link.resolve() != SHELL.parent:
+            raise RuntimeError(f"Runtime link points elsewhere: {runtime_link}")
+    elif runtime_link.exists():
+        raise RuntimeError(f"Refusing to replace existing runtime: {runtime_link}")
+    else:
+        runtime_link.symlink_to(SHELL.parent, target_is_directory=True)
+    if not CONFIG.exists():
+        original = Path(environment()["II_NATIVE_ORIGINAL_CONFIG_HOME"])
+        wallpaper_dir = original / "omarchy/current/backgrounds"
+        wallpaper = next((p for p in sorted(wallpaper_dir.glob("*")) if p.suffix.lower() in (".png", ".jpg", ".jpeg", ".webp")), None)
+        native = str(ROOT / "bin/native-command")
+        import shlex
+        def app(*args):
+            return shlex.join([native, *args])
+        write_json(CONFIG, {
+            "panelFamily": "ii",
+            "sidebar": {"quickToggles": {"style": "android"}},
+            "background": {"wallpaperPath": str(wallpaper) if wallpaper else ""},
+            "appearance": {"wallpaperTheming": {"enableAppsAndShell": True, "enableQtApps": False, "enableTerminal": False}},
+            "apps": {"terminal": app("omarchy-launch-terminal"), "taskManager": app("omarchy-launch-or-focus-tui", "btop"), "bluetooth": app("blueman-manager"), "network": app("nm-connection-editor"), "networkEthernet": app("nm-connection-editor"), "volumeMixer": app("pavucontrol")},
+            "light": {"night": {"automatic": False}},
+            "conflictKiller": {"autoKillTrays": False, "autoKillNotificationDaemons": False}
+        })
+    todo = BASE / "state/quickshell/user/todo.json"
+    if not todo.exists():
+        previous = Path(environment()["II_NATIVE_ORIGINAL_STATE_HOME"]) / "omarchy/trevor.ii-control-center/todo.json"
+        # Do not import personal data into explicitly isolated test profiles.
+        if not os.environ.get("II_NATIVE_HOME") and previous.is_file():
+            tasks = json.loads(previous.read_text())
+            if not isinstance(tasks, list) or any(not isinstance(task, dict) or not isinstance(task.get("content"), str) or not isinstance(task.get("done"), bool) for task in tasks):
+                raise RuntimeError(f"Previous todo file has an unsupported format; it was left untouched: {previous}")
+            write_json(todo, tasks)
+            write_json(BASE / "todo-migration.json", {"source": str(previous), "destination": str(todo), "copiedAt": time.time()})
+        else:
+            write_json(todo, [])
+
+
+def ipc(target, action, *args, timeout=3):
+    if not QS:
+        raise RuntimeError("Quickshell is missing. Run bin/setup-dependencies on Omarchy.")
+    return subprocess.run([QS, "ipc", "-p", str(SHELL), "call", target, action, *args], env=environment(), capture_output=True, text=True, timeout=timeout)
+
+
+def ready():
+    try:
+        result = ipc("nativeControlCenter", "ready", timeout=1)
+        return result.returncode == 0 and result.stdout.strip().lower() == "true"
+    except (subprocess.TimeoutExpired, RuntimeError):
+        return False
+
+
+def notification_owner():
+    if not shutil.which("gdbus"):
+        return None
+    result = subprocess.run(["gdbus", "call", "--session", "--dest", "org.freedesktop.DBus", "--object-path", "/org/freedesktop/DBus", "--method", "org.freedesktop.DBus.GetNameOwner", "org.freedesktop.Notifications"], capture_output=True, text=True, timeout=3)
+    if result.returncode:
+        return None
+    return result.stdout.strip()
+
+
+def doctor():
+    errors = []
+    if sys.platform != "linux":
+        errors.append("The native shell requires Linux/Wayland; this computer is not Linux.")
+    for binary in ("python3", "qs", "hyprctl", "gdbus", "jq"):
+        if not shutil.which(binary):
+            errors.append(f"Missing required command: {binary}")
+    if not QS:
+        errors.append("Missing qs/quickshell (install the Omarchy Quickshell runtime).")
+    if not os.environ.get("WAYLAND_DISPLAY"):
+        errors.append("WAYLAND_DISPLAY is unset; run from the Omarchy desktop session.")
+    if not SHELL.is_file():
+        errors.append("The vendored upstream runtime is missing.")
+    if sys.platform == "linux":
+        if not shutil.which("fc-match"):
+            errors.append("fontconfig is required to verify the original UI fonts.")
+        else:
+            for family in ("Google Sans Flex", "Material Symbols Rounded"):
+                match = subprocess.run(["fc-match", "-f", "%{family}", family], capture_output=True, text=True)
+                if family.casefold() not in match.stdout.casefold():
+                    errors.append(f"Missing original UI font: {family}. Run bin/setup-dependencies --install.")
+    verify = subprocess.run([sys.executable, str(ROOT / "tests/verify-source.py")], capture_output=True, text=True)
+    if verify.returncode:
+        errors.append("Source verification failed: " + verify.stdout + verify.stderr)
+    for error in errors:
+        print("ERROR:", error, file=sys.stderr)
+    for binary, feature in (("brightnessctl", "brightness"), ("hyprsunset", "night light"), ("hyprpicker", "color picker"), ("songrec", "music recognition"), ("ydotool", "virtual keyboard"), ("swappy", "screenshot annotation"), ("easyeffects", "audio effects"), ("warp-cli", "Cloudflare WARP")):
+        if not shutil.which(binary):
+            print(f"OPTIONAL DEPENDENCY: {binary} ({feature}); see docs/DEPENDENCIES.md")
+    if sys.platform == "linux" and shutil.which("systemctl"):
+        for unit, feature in (("NetworkManager", "network controls"), ("bluetooth", "Bluetooth"), ("power-profiles-daemon", "power profiles")):
+            result = subprocess.run(["systemctl", "is-active", "--quiet", unit], capture_output=True, timeout=3)
+            if result.returncode:
+                print(f"BACKEND UNAVAILABLE: {feature}; {unit} is not active. No service changes were made.")
+    if not errors:
+        print("Core runtime preflight passed. Hardware/daemon-backed buttons require their dependencies and services.")
+    return bool(errors)
+
+
+def serve():
+    prepare()
+    lock = os.open(BASE / "runtime.lock", os.O_CREAT | os.O_RDWR, 0o600)
+    try:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        return 0  # A service/monitor or launcher already owns the child.
+    os.set_inheritable(lock, True)
+    if not QS:
+        raise RuntimeError("Missing Quickshell; run bin/setup-dependencies")
+    # Never silently steal the desktop's notification bus name.
+    if notification_owner():
+        raise RuntimeError("Another notification server owns org.freedesktop.Notifications. Use bin/install to hand off Omarchy notifications first; see docs/DEPENDENCIES.md for mako/dunst.")
+    stream = os.open(LOG, os.O_CREAT | os.O_APPEND | os.O_WRONLY, 0o600)
+    os.dup2(stream, 1)
+    os.dup2(stream, 2)
+    os.close(stream)
+    print(f"Starting original ii sidebar: {SHELL}", flush=True)
+    os.execvpe(QS, [QS, "-n", "-p", str(SHELL)], environment())
+
+
+def main():
+    action = sys.argv[1] if len(sys.argv) > 1 else "toggle"
+    if action == "prepare":
+        prepare()
+        print(CONFIG)
+        return 0
+    if action == "doctor":
+        return doctor()
+    if action == "serve":
+        return serve()
+    if action == "status":
+        online = ready()
+        print(json.dumps({"ready": online, "runtime": str(SHELL), "profile": str(BASE), "log": str(LOG)}))
+        return 0 if online else 1
+    if action == "stop":
+        if ready():
+            return ipc("nativeControlCenter", "quit").returncode
+        return 0
+    if action not in ("open", "close", "toggle"):
+        print("Usage: ii-control-center {doctor|prepare|serve|status|open|close|toggle|stop}", file=sys.stderr)
+        return 2
+    if action == "close" and not ready():
+        return 0
+    if not ready():
+        prepare()
+        with LOG.open("a") as log:
+            subprocess.Popen([sys.executable, str(Path(__file__).resolve()), "serve"], stdout=log, stderr=log, env=environment(), start_new_session=True)
+        for _ in range(60):
+            if ready():
+                break
+            time.sleep(0.1)
+        else:
+            raise RuntimeError(f"Upstream shell did not become ready; inspect {LOG}")
+    result = ipc("sidebarRight", action)
+    if result.returncode:
+        print(result.stderr, file=sys.stderr)
+    return result.returncode
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main())
+    except (RuntimeError, OSError, ValueError, subprocess.SubprocessError) as exc:
+        print(f"ii Native Control Center: {exc}", file=sys.stderr)
+        sys.exit(1)

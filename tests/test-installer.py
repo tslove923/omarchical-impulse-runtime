@@ -80,6 +80,7 @@ with tempfile.TemporaryDirectory() as temporary:
     print('PASS runtime readiness failure retains rollback record; uninstall recovers')
     m.wait_runtime_ready=real_wait
     m.notification_owner=lambda:True
+    m.notification_owner_is_omarchy=lambda:False
     try:m.wait_notification_release(timeout=0)
     except RuntimeError as error:assert 'still owned' in str(error)
     else:raise AssertionError('existing notification daemon accepted')
@@ -93,6 +94,15 @@ with tempfile.TemporaryDirectory() as temporary:
     assert not m.locations(cfg,m.PLUGIN)
     m.uninstall()
     print('PASS existing notification daemon prevents new plugin activation, rollback recovers')
+    run_calls.clear()
+    m.notification_owner_is_omarchy=lambda:True
+    m.runtime_status=lambda **kwargs:{'ready':True}
+    m.install()
+    assert ['omarchy-restart-shell'] in run_calls
+    assert m.locations(cfg,m.PLUGIN)
+    assert json.loads(m.STATE.read_text())['hostRestartForNotificationHandoff'] is True
+    m.uninstall()
+    print('PASS verified Omarchy owner permits sanctioned restart after new service activation')
     m.runtime_status=lambda **kwargs:{'ready':False,'log':'test-runtime.log'}
     try:real_wait(timeout=0)
     except RuntimeError as error:assert 'runtime.log' in str(error)

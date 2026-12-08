@@ -1,5 +1,33 @@
 # Verification
 
+## Live deployment, 2026-12-08
+
+The replacement was subsequently installed on the intended Omarchy laptop.
+The native runtime reported ready, the actual sidebar opened, its icon replaced
+the previous plugin's bar entry, and the native process—not the Omarchy host—
+owned `org.freedesktop.Notifications`. A real test notification persisted in the
+upstream notification history. The previous configuration and rollback record
+were preserved.
+
+This exposed a gap in the original isolated tests: unloading Omarchy's
+notification service did not release Quickshell's process-level bus name.
+The failed first installation was rolled back. A targeted installer fallback
+now verifies the owner PID/command line is the Omarchy host, enables the native
+service, then uses the supported shell restart for the handoff. The retry
+succeeded. A new mock regression test covers the verified-owner restart and
+continues to reject unrelated owners without restarting or killing them.
+
+Four missing packages were installed at the versions already recorded in the
+host's package database. Two required Arch archive downloads after the normal
+mirror returned 404s; package-signature validation remained enabled. No package
+database refresh or whole-system upgrade was performed. The private Python
+environment and exact-font setup completed successfully.
+
+The original isolated verification results below describe the pre-deployment
+checks; statements that production was not modified apply to those checks.
+
+## Original isolated verification
+
 Observed results from a Linux/Omarchy environment using Quickshell 0.3.2 and
 Qt 6.12. Tests were isolated from the desktop notification bus and user ii data.
 The production plugin was **not** enabled and the production shell was **not**

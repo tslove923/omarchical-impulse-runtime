@@ -4,6 +4,7 @@ import datetime
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import sys
@@ -57,6 +58,26 @@ def wait_notification_release(timeout=5):
                                "handoff; another daemon (for example mako/dunst) may be running. "
                                "No daemon was killed. Run bin/uninstall to roll back.")
         time.sleep(0.1)
+
+
+def notification_owner_is_omarchy():
+    """Only the verified host shell may be restarted for a retained bus name."""
+    result = subprocess.run(["gdbus", "call", "--session", "--dest", "org.freedesktop.DBus",
+                             "--object-path", "/org/freedesktop/DBus", "--method",
+                             "org.freedesktop.DBus.GetConnectionUnixProcessID", "org.freedesktop.Notifications"],
+                            capture_output=True, text=True, timeout=2)
+    match = re.fullmatch(r"\(uint32 (\d+),\)", result.stdout.strip())
+    if result.returncode or not match or not os.environ.get("OMARCHY_PATH"):
+        return False
+    try:
+        command = Path(f"/proc/{match[1]}/cmdline").read_bytes().split(b"\0")
+        args = [os.fsdecode(arg) for arg in command if arg]
+        if not args or Path(args[0]).name not in ("quickshell", "qs"):
+            return False
+        expected = (Path(os.environ["OMARCHY_PATH"]) / "shell").resolve()
+        return "-p" in args and Path(args[args.index("-p") + 1]).resolve() == expected
+    except (OSError, ValueError, IndexError):
+        return False
 
 
 def runtime_status(timeout=2):
@@ -268,8 +289,25 @@ def install(packages=False):
             state["notificationsDisabledByInstaller"] = True
             save(state)
             checked("setPluginEnabled", NOTIFICATIONS, "false")
-        wait_notification_release()
+        restart_host = False
+        try:
+            wait_notification_release()
+        except RuntimeError:
+            # Some Quickshell builds retain the D-Bus registration until the
+            # engine exits, even after its NotificationServer is destroyed.
+            # Never apply this fallback to mako/dunst or an unidentified owner.
+            if state["notificationsDisabledByInstaller"] and notification_owner_is_omarchy():
+                restart_host = True
+            else:
+                raise
         checked("enablePlugin", PLUGIN, json.dumps({"section": "right"}))
+        if restart_host:
+            state["hostRestartForNotificationHandoff"] = True
+            save(state)
+            print("Omarchy retained the notification bus name; restarting its verified shell for handoff.", flush=True)
+            # Enable first: the fresh shell starts ii's service and the standard
+            # restarter can observe the new notification server becoming ready.
+            run(["omarchy-restart-shell"])
         wait_runtime_ready()
         state["status"] = "installed"
         save(state)

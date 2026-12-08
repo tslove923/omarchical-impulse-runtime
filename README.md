@@ -46,6 +46,9 @@ right side of the bar. Hover the retained ii icon to open; click to toggle.
 server needs that D-Bus name; two notification daemons cannot own it together.
 An unrelated running mako/dunst daemon is reported as a conflict, never killed.
 The old plugin and prior Omarchy notification setting are restored on uninstall.
+If Quickshell retains the old notification registration after disabling its
+service, the installer verifies the owner is the Omarchy shell and performs one
+standard shell restart for the handoff. Applications remain open.
 
 Hardware/service-dependent features still need their normal backends: for
 example BlueZ, NetworkManager, PipeWire, and an available brightness device.

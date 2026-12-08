@@ -28,7 +28,13 @@ and rollback instructions are reported.
 This is required: the original upstream ii `NotificationServer` must own
 `org.freedesktop.Notifications`; two independent notification daemons cannot
 both receive the same notifications. Other Omarchy plugins and settings remain
-intact. No full-shell restart is requested.
+intact. Some Quickshell builds retain the notification D-Bus registration after
+the service object is unloaded. If that happens, the installer verifies the
+owner PID and command line belong to the active Omarchy shell, enables the new
+service, and runs the standard `omarchy-restart-shell` command. This briefly
+restarts the bar, not applications or the desktop session. An unidentified or
+unrelated daemon never triggers this fallback. The restart is recorded in the
+rollback metadata, and the original runtime must still report ready afterward.
 
 A timestamped shell configuration backup and an incremental rollback record
 are stored under `${XDG_STATE_HOME:-~/.local/state}/trevor.ii-native-control-center/`.

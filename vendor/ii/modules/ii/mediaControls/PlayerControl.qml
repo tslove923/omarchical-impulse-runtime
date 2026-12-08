@@ -77,7 +77,7 @@ Item { // Player instance
         id: coverArtDownloader
         property string targetFile: root.artUrl
         property string artFilePath: root.artFilePath
-        command: [ "bash", "-c", `[ -f ${artFilePath} ] || curl -4 -sSL '${targetFile}' -o '${artFilePath}'` ]
+        command: [ "python3", Quickshell.env("II_NATIVE_MPRIS_COVER_HELPER") || FileUtils.trimFileProtocol(Quickshell.shellPath("../../native/mpris/fetch-cover")), targetFile, artFilePath ]
         onExited: (exitCode, exitStatus) => {
             root.downloaded = true
         }
@@ -113,10 +113,12 @@ Item { // Player instance
             }
         }
 
-        StyledImage {
+        Image {
             id: blurredArt
             anchors.fill: parent
             source: root.displayedArtFilePath
+            sourceSize.width: background.width
+            sourceSize.height: background.height
             fillMode: Image.PreserveAspectCrop
             cache: false
             antialiasing: true
@@ -177,6 +179,8 @@ Item { // Player instance
 
                     width: size
                     height: size
+                    sourceSize.width: size
+                    sourceSize.height: size
                 }
             }
 

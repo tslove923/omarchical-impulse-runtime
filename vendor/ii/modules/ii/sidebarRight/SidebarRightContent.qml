@@ -1,5 +1,6 @@
 import qs
 import qs.services
+import qs.modules.nativeWorldClocks
 import qs.modules.common
 import qs.modules.common.widgets
 import QtQuick
@@ -28,11 +29,13 @@ Item {
     property bool showNightLightDialog: false
     property bool showWifiDialog: false
     property bool editMode: false
+    property bool showWorldClocksDialog: false
 
     Connections {
         target: GlobalStates
         function onSidebarRightOpenChanged() {
             if (!GlobalStates.sidebarRightOpen) {
+                root.showWorldClocksDialog = false;
                 root.showWifiDialog = false;
                 root.showBluetoothDialog = false;
                 root.showAudioOutputDialog = false;
@@ -102,6 +105,34 @@ Item {
                 Layout.fillWidth: true
             }
 
+            Item {
+                Layout.fillHeight: false
+                Layout.fillWidth: true
+                implicitHeight: clockLoader.item?.implicitHeight ?? 0
+                Loader {
+                    id: clockLoader
+                    anchors.fill: parent
+                    sourceComponent: WorldClocks { worldClocks: ClockSettings.clocks }
+                }
+                Connections {
+                    target: ClockSettings
+                    function onClocksChanged() {
+                        clockLoader.active = false;
+                        clockLoader.active = true;
+                    }
+                }
+                QuickToggleButton {
+                    objectName: "editWorldClocksButton"
+                    visible: root.editMode
+                    anchors.top: parent.top
+                    anchors.right: parent.right
+                    anchors.margins: 4
+                    buttonIcon: "edit_location_alt"
+                    onClicked: root.showWorldClocksDialog = true
+                    StyledToolTip { text: "Edit world clocks" }
+                }
+            }
+
             BottomWidgetGroup {
                 Layout.alignment: Qt.AlignHCenter
                 Layout.fillHeight: false
@@ -151,6 +182,11 @@ Item {
             Network.enableWifi();
             Network.rescanWifi();
         }
+    }
+
+    ToggleDialog {
+        shownPropertyString: "showWorldClocksDialog"
+        dialog: WorldClocksDialog {}
     }
 
     component ToggleDialog: Loader {

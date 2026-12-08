@@ -944,6 +944,11 @@
   "adaptedFiles": [
     "shell.qml",
     "modules/ii/notificationPopup/NotificationPopup.qml",
-    "modules/common/Directories.qml"
+    "modules/common/Directories.qml",
+    "modules/ii/sidebarRight/SidebarRightContent.qml",
+    "modules/ii/bar/Media.qml",
+    "modules/ii/mediaControls/MediaControls.qml",
+    "modules/ii/mediaControls/PlayerControl.qml",
+    "services/MprisController.qml"
   ]
 }

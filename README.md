@@ -15,6 +15,9 @@ control center in its own Quickshell process. Omarchy retains its bar and deskto
 - The original notification server, popup UI, notification history and actions.
 - The original in-panel Wi-Fi, Bluetooth, audio-input/output and night-light
   dialogs—not substitute external dialogs.
+- Trevor’s original six-city world-clock card, with a new edit-mode submenu for
+  searching IANA timezones, adding clocks and removing clocks. Clock data persists
+  in `config/illogical-impulse/world-clocks.json` in the private profile.
 - The original calendar, persistent todo list, and every upstream quick-toggle
   model, including the supporting screen-snipping, keyboard and session panels.
 
@@ -101,18 +104,19 @@ The complete upstream shell tree is vendored at commit
 at `e31ec4cb4ebf6a46b267f5c42eabf6874916fa16`. Source hashes are recorded in
 [provenance/upstream.json](provenance/upstream.json).
 
-Only three upstream files have documented integration adaptations:
+Integration changes are hash-locked in `provenance/integration-patches.json`:
+startup selection, notification config-key correction, shell-only theme hook,
+and mounting the clock editor. The unchanged `WorldClocks.qml` comes from
+Trevor's public fork at `3dbe1333f02f0b78080eaae4ff6026e4579f642f`;
+`provenance/extensions.json` records its exact source and hash.
 
-1. `shell.qml`: start the original requested components, not a second bar,
-   wallpaper manager, polkit agent, lock screen or conflict-killing startup.
-2. `NotificationPopup.qml`: fix an upstream config-key mismatch (`forceMonitor`
-   versus the actual `monitor` option).
-3. `Directories.qml`: allow an environment-provided color-script path so the
-   original Material generator can recolor this shell without rewriting
-   Omarchy's application/terminal themes. The hook also covers upstream Settings.
-
-No layout, visual styling, dialog or toggle UI is reimplemented. Exact original
-hashes, adapted hashes, patch text and the original startup file are retained.
+The companion [native MPRIS plugin](../omarchy-ii-native-mpris) mounts the actual
+fork `Media`, `MediaControls`, `PlayerControl` and `MprisController` in this same
+runtime. The host reserves bar geometry only; original QML paints the media UI.
+The original popup, transport controls and Cava visualizer remain intact. Only
+album-art command execution is changed to an argv-safe downloader. Fork hashes,
+base hashes and readable patches are retained. Custom namespace/geometry and
+clock-editor code lives outside `vendor/ii` under `native/`.
 
 ```sh
 python3 tests/verify-source.py
@@ -132,8 +136,8 @@ profiles and a private notification bus:
 - Installer/rollback safeguards and non-destructive todo migration.
 - Actual upstream dark/light Material color generation.
 
-No production desktop was modified. Screenshot parity and physical interaction
-with every hardware/service-backed tile are **not** claimed verified.
+The original panel was installed and visually checked on archultra. Physical
+interaction with every hardware/service-backed tile is **not** claimed verified.
 [Full verification and repeatable checks](docs/VERIFICATION.md).
 
 ## License / credits

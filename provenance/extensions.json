@@ -1,0 +1,9 @@
+{
+  "modules/ii/sidebarRight/WorldClocks.qml": {
+    "repository": "https://github.com/tslove923/dots-hyprland",
+    "revision": "3dbe1333f02f0b78080eaae4ff6026e4579f642f",
+    "sourcePath": "dots/.config/quickshell/ii/modules/ii/sidebarRight/WorldClocks.qml",
+    "sha256": "b2716f1fa378f1b7df4a24963c812ea94d1c3ad85d0f97946ad87d490a824bcf",
+    "reason": "Restore Trevor's six world clocks using his original upstream-fork QML, byte-for-byte; matches the original laptop fork checkout."
+  }
+}

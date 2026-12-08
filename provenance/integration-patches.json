@@ -8,5 +8,46 @@
     "originalSha256": "2839b33b2c7cf81afbe2a55b8bab90bdd8d2441ea901654c5f212127a292f74d",
     "sha256": "84661330738d8e10d19be02b25611c22885f594f992b87cd8f12e1a8c75edcf8",
     "reason": "Allow every upstream process, including Settings, to use the shell-only color adapter without changing Omarchy app themes."
+  },
+  "modules/ii/sidebarRight/SidebarRightContent.qml": {
+    "originalSha256": "cc832d7178de9b7245134a59660913431a93c85cf2d409005a2c7cf2fd870d03",
+    "sha256": "8922b20de00dfe12ab4b6ddef64303656505be0c1a2001699ecd1b0b782bbebd",
+    "reason": "Mount unchanged original fork world-clock renderer and user-requested edit-mode editor using original WindowDialog and widget primitives; persistent clock data is external to original renderer."
+  },
+  "modules/ii/bar/Media.qml": {
+    "originalSha256": "18ccb2214fa34f7bacd5afffb2076bbb58dfa6c4da2fd89c88f96dda40b61e78",
+    "sha256": "bce0f924f7a289258122850fc458a5ee2d22e22a25f22de4c6b2090808183528",
+    "repository": "https://github.com/tslove923/dots-hyprland",
+    "revision": "3dbe1333f02f0b78080eaae4ff6026e4579f642f",
+    "sourcePath": "dots/.config/quickshell/ii/modules/ii/bar/Media.qml",
+    "forkSha256": "bce0f924f7a289258122850fc458a5ee2d22e22a25f22de4c6b2090808183528",
+    "reason": "Use original Trevor fork MPRIS QML, including player selection fixes."
+  },
+  "modules/ii/mediaControls/MediaControls.qml": {
+    "originalSha256": "7bbb9e85cbc016fed5c9b13105e7916ad772e2a3503b9854e43dcb3f69d3de35",
+    "sha256": "a1ab51a0af065a190e3d2d8385b2447536daa291410e2d0d907545b1e3be149c",
+    "repository": "https://github.com/tslove923/dots-hyprland",
+    "revision": "3dbe1333f02f0b78080eaae4ff6026e4579f642f",
+    "sourcePath": "dots/.config/quickshell/ii/modules/ii/mediaControls/MediaControls.qml",
+    "forkSha256": "a1ab51a0af065a190e3d2d8385b2447536daa291410e2d0d907545b1e3be149c",
+    "reason": "Use original Trevor fork MPRIS QML, including player selection fixes."
+  },
+  "modules/ii/mediaControls/PlayerControl.qml": {
+    "originalSha256": "c5025c42e517491f1070a8332d02f9a3d1b60745919935c3a4c531692058f4e4",
+    "sha256": "3a41cb72697cb5195b179f1e1caef2bc976e2ef57208e4729709545955e1da1a",
+    "repository": "https://github.com/tslove923/dots-hyprland",
+    "revision": "3dbe1333f02f0b78080eaae4ff6026e4579f642f",
+    "sourcePath": "dots/.config/quickshell/ii/modules/ii/mediaControls/PlayerControl.qml",
+    "forkSha256": "d96607aae12bd666463c42d1306c868caa1482a20b8747633722670fde9e4807",
+    "reason": "Use original Trevor fork MPRIS QML, including player selection fixes. Album-art fetch alone uses an argv-safe downloader; visual QML is unchanged."
+  },
+  "services/MprisController.qml": {
+    "originalSha256": "e0b95e4f23416b3cedce287b0810bc180a81eea7d499799d728850d2760a4352",
+    "sha256": "108c1e487180de925845b9f3f0943fbe56cb516bdd89abdf03088eb1ab92332c",
+    "repository": "https://github.com/tslove923/dots-hyprland",
+    "revision": "3dbe1333f02f0b78080eaae4ff6026e4579f642f",
+    "sourcePath": "dots/.config/quickshell/ii/services/MprisController.qml",
+    "forkSha256": "108c1e487180de925845b9f3f0943fbe56cb516bdd89abdf03088eb1ab92332c",
+    "reason": "Use original Trevor fork MPRIS QML, including player selection fixes."
   }
 }

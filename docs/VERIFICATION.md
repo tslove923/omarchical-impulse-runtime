@@ -141,3 +141,36 @@ bash tests/components-smoke.sh "$PWD"
 
 Raw machine-specific logs, hostnames, network addresses, and desktop screenshots
 are intentionally not included in the published verification artifacts.
+
+## 2026-12-08 clocks and native MPRIS
+
+- Provenance: 934 base files, one byte-identical original fork clock extension;
+  eight documented adapted files including startup and four fork MPRIS sources.
+- Original six clocks resolved real timezone values and sorted by UTC offset.
+- Edit-mode clock submenu uses original WindowDialog/primitives. Isolated actual
+  Wayland test instantiated the original sidebar and editor, added/removed a
+  timezone, rejected duplicate/injection-shaped zone input, and checked defaults.
+- MPRIS: actual original four QML components, private D-Bus fixture transport
+  play/next/previous, local artwork download/cache, and 50 Cava points passed.
+- Actual Omarchy imports on Wayland verified bridge geometry and width negotiation.
+- Combined isolated runtime passed panel open/close, notification delivery and
+  persistence, todo CRUD/reload/restart-persistence. Live deployment results are
+  recorded below; earlier “not performed” notes describe the initial build only.
+
+Live update on archultra: installed both plugins and retained the old MPRIS slot
+and settings with incremental rollback. Omarchy refused a full restart because
+the session was locked; used supported rescan/reload, and restarted only this
+plugin's own native child. The shared runtime reports ready and nativeMedia IPC
+receives host geometry heartbeats. No unlock or lock bypass was attempted.
+Display remained powered off. A visual check of the new editor on the production
+screen remains unverified; actual Wayland component/load and behavior tests passed.
+
+Repeatable clock editor test:
+
+```sh
+bash tests/world-clock-editor-smoke.sh "$PWD"
+```
+
+This checks an added clock survives a new process, removal is flushed to disk,
+and rapid add/remove saves coalesce correctly. Artifacts include both process logs
+and the final six-clock JSON. Fixture changes are confined to temporary profiles.

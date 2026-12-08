@@ -4,7 +4,7 @@
 //@ pragma Env QT_QUICK_FLICKABLE_WHEEL_DECELERATION=10000
 
 // Startup adapter: imported components/services are original Illogical Impulse.
-// Two documented nonvisual fixes are recorded in integration-patches.json.
+// Documented integration changes are recorded in integration-patches.json.
 // No second bar, wallpaper manager, conflict killer, polkit agent or lock screen
 // starts alongside Omarchy.
 import QtQuick
@@ -17,6 +17,7 @@ import qs.modules.ii.sidebarRight
 import qs.modules.ii.notificationPopup
 import qs.modules.ii.regionSelector
 import qs.modules.ii.onScreenKeyboard
+import qs.modules.nativeMediaBridge
 import qs.modules.ii.sessionScreen
 
 ShellRoot {
@@ -27,6 +28,7 @@ ShellRoot {
     LazyLoader {
         active: Config.ready
         component: Scope {
+            NativeMediaBridge {}
             SidebarRight {}
             NotificationPopup {}
             RegionSelector {}

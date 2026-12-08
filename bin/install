@@ -300,7 +300,8 @@ def install(packages=False):
                 restart_host = True
             else:
                 raise
-        checked("enablePlugin", PLUGIN, json.dumps({"section": "right"}))
+        right = config().get("bar", {}).get("layout", {}).get("right", [])
+        checked("enablePlugin", PLUGIN, json.dumps({"section": "right", "index": len(right)}))
         if restart_host:
             state["hostRestartForNotificationHandoff"] = True
             save(state)

@@ -19,10 +19,14 @@ BarWidget {
         useActiveColor: false
         iconComponent: Component {
             Image {
-                anchors.centerIn: parent
+                // BarIconContent positions its Loader from the painted bounds.
+                // Anchoring this root Image to that Loader adds a second offset.
+                width: 16
+                height: 16
                 source: "assets/illogical-impulse.svg"
                 sourceSize.width: 16
                 sourceSize.height: 16
+                fillMode: Image.PreserveAspectFit
                 smooth: true
             }
         }

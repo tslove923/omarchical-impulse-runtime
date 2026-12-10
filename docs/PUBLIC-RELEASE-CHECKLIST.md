@@ -54,3 +54,9 @@ ready, but the full panel smoke test failed its assertion that the panel remain
 open two seconds after opening. No QML load exception appeared in that run;
 the cause is unresolved. Sustained-open/focus behavior and the remainder of that
 full smoke test must be rechecked before calling this a stable release.
+
+The archive MPRIS fixture also reported zero Cava points on its final run,
+although title/style, transport and artwork activation completed; the earlier
+development-checkout run reported 50 points. Cava/popup timing in archive runs
+remains unverified. Neither the full-panel assertion nor visualizer failure is
+being treated as a stable-release pass.

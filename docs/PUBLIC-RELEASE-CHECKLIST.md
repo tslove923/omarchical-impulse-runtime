@@ -43,3 +43,14 @@ Publication packaging check (2026-12-10): current Omarchy validation rejects
 internal symlinks. Native namespace modules are now packaged as ordinary
 directories, byte-checked against canonical `native/` adapters. Refresh them
 with `python3 bin/sync-native-modules` after changing native adapter sources.
+
+Archive verification (2026-12-10): all three packages pass current Omarchy
+plugin validation. Source hashes, profile/installer tests, colors, Wi-Fi QML,
+passive dialog construction, MPRIS fixture transport/style/Raise, and workspace
+model/wrapper checks pass. The Control Center wrapper test's error matcher was
+corrected so its intentional `WRAPPER_PROCESS_FAILURE_COUNT` result is not
+misclassified as a compile/create failure. The archive runtime loads and reports
+ready, but the full panel smoke test failed its assertion that the panel remain
+open two seconds after opening. No QML load exception appeared in that run;
+the cause is unresolved. Sustained-open/focus behavior and the remainder of that
+full smoke test must be rechecked before calling this a stable release.

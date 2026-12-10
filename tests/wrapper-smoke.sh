@@ -82,7 +82,7 @@ rg -q 'WRAPPER_CREATE_OK Bar.qml' "$testroot/wrappers.log"
 rg -q 'WRAPPER_CREATE_OK Runtime.qml' "$testroot/wrappers.log"
 rg -q 'WRAPPER_PROCESS_FAILURE_COUNT 1' "$testroot/wrappers.log"
 [[ $(cat "$testroot/launch-observed.txt") == "$checkout/bin/ii-control-center serve" ]]
-if rg -n 'WRAPPER_.*FAIL|Failed to load configuration|Type .* unavailable|is not a type|Cannot assign to non-existent property|ReferenceError:|TypeError:|Error loading QML' "$testroot/wrappers.log"; then
+if rg -n 'WRAPPER_(COMPILE|CREATE)_FAIL|Failed to load configuration|Type .* unavailable|is not a type|Cannot assign to non-existent property|ReferenceError:|TypeError:|Error loading QML' "$testroot/wrappers.log"; then
     exit 1
 fi
 printf '%s\n' 'PASS: actual host qs.Ui creates Bar/Runtime, correct child launch, and controlled Process failure/retry signal handling.'

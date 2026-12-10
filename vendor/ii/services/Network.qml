@@ -20,6 +20,7 @@ Singleton {
     property bool wifiEnabled: false
     property bool wifiScanning: false
     property bool wifiConnecting: connectProc.running
+    property string wifiConnectionError: ""
     property WifiAccessPoint wifiConnectTarget
     readonly property list<WifiAccessPoint> wifiNetworks: []
     readonly property WifiAccessPoint active: wifiNetworks.find(n => n.active) ?? null
@@ -68,12 +69,20 @@ Singleton {
         rescanProcess.running = true;
     }
 
-    function connectToWifiNetwork(accessPoint: WifiAccessPoint): void {
+    function connectToWifiNetwork(accessPoint: WifiAccessPoint, password = ""): void {
+        if (!accessPoint || connectProc.running) return;
         accessPoint.askingPassword = false;
+        root.wifiConnectionError = "";
         root.wifiConnectTarget = accessPoint;
-        // We use this instead of `nmcli connection up SSID` because this also creates a connection profile
-        connectProc.exec(["nmcli", "dev", "wifi", "connect", accessPoint.ssid])
-
+        // --ask reads secrets from stdin, never from shell text or process argv.
+        // device wifi connect creates a profile for a new network as well.
+        connectProc.pendingPassword = password;
+        connectProc.stdinEnabled = password.length > 0;
+        const command = ["nmcli", "--wait", "30"];
+        if (password.length > 0) command.push("--ask");
+        command.push("device", "wifi", "connect", accessPoint.ssid);
+        if (accessPoint.bssid) command.push("bssid", accessPoint.bssid);
+        connectProc.exec(command);
     }
 
     function disconnectWifiNetwork(): void {
@@ -85,15 +94,12 @@ Singleton {
     }
 
     function changePassword(network: WifiAccessPoint, password: string, username = ""): void {
-        // TODO: enterprise wifi with username
-        network.askingPassword = false;
-        changePasswordProc.exec({
-            "environment": {
-                "PASSWORD": password,
-                "SSID": network.ssid
-            },
-            "command": ["bash", "-c", 'nmcli connection modify "$SSID" wifi-sec.psk "$PASSWORD"']
-        })
+        // Enterprise network setup still requires the existing Details editor.
+        if (!password.length || /[\r\n]/.test(password)) {
+            root.wifiConnectionError = "Enter a non-empty, single-line Wi-Fi password.";
+            return;
+        }
+        connectToWifiNetwork(network, password);
     }
 
     Process {
@@ -102,27 +108,36 @@ Singleton {
 
     Process {
         id: connectProc
-        environment: ({
-            LANG: "C",
-            LC_ALL: "C"
-        })
-        stdout: SplitParser {
-            onRead: line => {
-                // print(line)
-                getNetworks.running = true
-            }
-        }
-        stderr: SplitParser {
-            onRead: line => {
-                // print("err:", line)
-                if (line.includes("Secrets were required")) {
-                    root.wifiConnectTarget.askingPassword = true
+        property string pendingPassword: ""
+        property string failure: ""
+        environment: ({ LANG: "C", LC_ALL: "C" })
+        onRunningChanged: {
+            if (running) {
+                failure = "";
+                if (pendingPassword.length > 0) {
+                    write(pendingPassword + "\n");
+                    pendingPassword = "";
+                    stdinEnabled = false;
                 }
             }
         }
+        // Consume output without logging prompts or possible secret echoes.
+        stdout: StdioCollector {}
+        stderr: StdioCollector {
+            onStreamFinished: connectProc.failure = text
+        }
         onExited: (exitCode, exitStatus) => {
-            root.wifiConnectTarget.askingPassword = (exitCode !== 0)
-            root.wifiConnectTarget = null
+            const target = root.wifiConnectTarget;
+            const needsPassword = /secrets|password|802-11-wireless-security/i.test(failure);
+            if (target) target.askingPassword = exitCode !== 0 && needsPassword;
+            if (exitCode !== 0) {
+                root.wifiConnectionError = needsPassword
+                    ? "A Wi-Fi password is required or was rejected. Enter it and try again."
+                    : "Could not connect. Check Wi-Fi availability and network permissions, then retry. Enterprise networks need setup in Details.";
+            }
+            pendingPassword = "";
+            root.wifiConnectTarget = null;
+            root.update();
         }
     }
 
@@ -134,30 +149,32 @@ Singleton {
     }
 
     Process {
-        id: changePasswordProc
-        onExited: { // Re-attempt connection after changing password
-            connectProc.running = false
-            connectProc.running = true
-        }
-    }
-
-    Process {
         id: rescanProcess
         command: ["nmcli", "dev", "wifi", "list", "--rescan", "yes"]
-        stdout: SplitParser {
-            onRead: {
-                wifiScanning = false;
-                getNetworks.running = true;
-            }
+        onExited: {
+            root.wifiScanning = false;
+            root.update();
         }
     }
 
     // Status update
     function update() {
+        getNetworks.running = true;
         updateConnectionType.startCheck();
         wifiStatusProcess.running = true
         updateNetworkName.running = true;
         updateNetworkStrength.running = true;
+    }
+
+    // Reconcile missed/coalesced monitor events and NetworkManager restarts.
+    Timer {
+        interval: 5000
+        running: true
+        repeat: true
+        onTriggered: {
+            root.update();
+            if (!subscriber.running) subscriber.running = true;
+        }
     }
 
     Process {
@@ -171,10 +188,12 @@ Singleton {
 
     Process {
         id: updateConnectionType
+        environment: ({ LANG: "C", LC_ALL: "C" })
         property string buffer
         command: ["sh", "-c", "nmcli -t -f TYPE,STATE d status && nmcli -t -f CONNECTIVITY g"]
         running: true
         function startCheck() {
+            if (running) return;
             buffer = "";
             updateConnectionType.running = true;
         }
@@ -190,7 +209,7 @@ Singleton {
             let hasWifi = false;
             let wifiStatus = "disconnected";
             lines.forEach(line => {
-                if (line.includes("ethernet") && line.includes("connected"))
+                if (line.startsWith("ethernet:connected"))
                     hasEthernet = true;
                 else if (line.includes("wifi:")) {
                     if (line.includes("disconnected")) {
@@ -221,11 +240,16 @@ Singleton {
 
     Process {
         id: updateNetworkName
-        command: ["sh", "-c", "nmcli -t -f NAME c show --active | head -1"]
+        command: ["nmcli", "--escape", "no", "-t", "-f", "TYPE,STATE,CONNECTION", "device", "status"]
+        environment: ({ LANG: "C", LC_ALL: "C" })
         running: true
-        stdout: SplitParser {
-            onRead: data => {
-                root.networkName = data;
+        stdout: StdioCollector {
+            onStreamFinished: {
+                // Ignore loopback/VPN profiles and preserve colons in names.
+                const devices = text.trim().split("\n").map(line => line.split(":"));
+                const connected = type => devices.find(d => d[0] === type && d[1].startsWith("connected"));
+                const device = connected("wifi") ?? connected("ethernet");
+                root.networkName = device ? device.slice(2).join(":") : "";
             }
         }
     }
@@ -234,10 +258,8 @@ Singleton {
         id: updateNetworkStrength
         running: true
         command: ["sh", "-c", "nmcli -f IN-USE,SIGNAL,SSID device wifi | awk '/^\\*/{if (NR!=1) {print $2}}'"]
-        stdout: SplitParser {
-            onRead: data => {
-                root.networkStrength = parseInt(data);
-            }
+        stdout: StdioCollector {
+            onStreamFinished: root.networkStrength = parseInt(text.trim()) || 0
         }
     }
 
@@ -259,7 +281,7 @@ Singleton {
     Process {
         id: getNetworks
         running: true
-        command: ["nmcli", "-g", "ACTIVE,SIGNAL,FREQ,SSID,BSSID,SECURITY", "d", "w"]
+        command: ["nmcli", "-g", "ACTIVE,SIGNAL,FREQ,SSID,BSSID,SECURITY", "d", "w", "list", "--rescan", "no"]
         environment: ({
             LANG: "C",
             LC_ALL: "C"
@@ -276,7 +298,7 @@ Singleton {
                         active: net[0] === "yes",
                         strength: parseInt(net[1]),
                         frequency: parseInt(net[2]),
-                        ssid: net[3],
+                        ssid: net[3]?.replace(rep2, ":") ?? "",
                         bssid: net[4]?.replace(rep2, ":") ?? "",
                         security: net[5] || ""
                     };
@@ -307,8 +329,14 @@ Singleton {
                 const rNetworks = root.wifiNetworks;
 
                 const destroyed = rNetworks.filter(rn => !wifiNetworks.find(n => n.frequency === rn.frequency && n.ssid === rn.ssid && n.bssid === rn.bssid));
-                for (const network of destroyed)
+                // Keep an in-flight/password target alive until its operation completes.
+                for (const network of destroyed) {
+                    if (network === root.wifiConnectTarget || network.askingPassword) {
+                        network.lastIpcObject = Object.assign({}, network.lastIpcObject, {active: false});
+                        continue;
+                    }
                     rNetworks.splice(rNetworks.indexOf(network), 1).forEach(n => n.destroy());
+                }
 
                 for (const network of wifiNetworks) {
                     const match = rNetworks.find(n => n.frequency === network.frequency && n.ssid === network.ssid && n.bssid === network.bssid);

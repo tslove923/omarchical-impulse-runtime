@@ -28,6 +28,14 @@ Item { // Player instance
 
     property string displayedArtFilePath: root.downloaded ? Qt.resolvedUrl(artFilePath) : ""
 
+    // MPRIS Raise lets the player select its actual media tab/window rather
+    // than opening a second copy of the track URL.
+    function activatePlayer(): bool {
+        if (!root.player?.canRaise) return false;
+        root.player.raise();
+        return true;
+    }
+
     component TrackChangeButton: RippleButton {
         implicitWidth: 24
         implicitHeight: 24
@@ -181,6 +189,12 @@ Item { // Player instance
                     height: size
                     sourceSize.width: size
                     sourceSize.height: size
+                }
+                MouseArea {
+                    anchors.fill: parent
+                    enabled: root.player?.canRaise ?? false
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: root.activatePlayer()
                 }
             }
 

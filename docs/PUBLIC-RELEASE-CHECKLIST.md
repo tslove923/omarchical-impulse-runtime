@@ -1,0 +1,40 @@
+# Public release readiness
+
+Trevor authorized publishing the native implementations as the default `main`
+branches on 2026-12-10, with old published versions preserved on `deprecated`.
+This is a development-source publication, not a claim of stable-release readiness.
+The checks below remain the gate for a tagged stable release.
+
+## Verified locally and on archultra
+
+- Original vendored source inventory and documented runtime patch hashes pass.
+- Private-player tests cover transport, artwork, Raise and concrete bar styling.
+- Real Omarchy wrapper tests cover geometry, fixed width, click registration and
+  queued host actions. Native compact input is transparent to host gestures.
+- Reload stacking is independent of surface creation order; bar surfaces are
+  slot-sized overlays. The popup retains native input.
+- Slim workspace model and wrapper checks pass. Installed state was compared
+  against compositor state, not inferred from runtime readiness.
+
+## Before a public release
+
+1. Exercise an actual drag/drop across sections, cancellation and removal;
+   click-target registration is tested, but a live pointer drag and its ghost
+   preview have not been verified. Apply the same integration to workspace
+   controls if they should be host-draggable.
+2. Test clean install, upgrade, disable, uninstall and rollback on a fresh
+   Omarchy profile with no legacy widget. Replace the manual shared-runtime
+   staging/provenance steps with a version-checked, idempotent integration path.
+3. Test multiple monitors, scale changes, vertical/bottom bars, resource-meter
+   growth, no-player/player exit, long titles and host/runtime restart order.
+4. Package one shared runtime with explicit component/dependency versions and
+   notification ownership handoff; avoid several independently copied runtimes.
+5. Review license/attribution for the complete distribution, publish matching
+   source and patches, and exclude rollback directories, personal configs,
+   credentials, profiles and screenshots. The MPRIS tracked-file spot check
+   found no personal runtime artifacts; that is not a full distribution audit.
+6. Update names, installation instructions, supported interactions and known
+   limitations. Build an archive and run source-hash verification on that archive.
+
+The concrete host input, width setting and documentation gaps found during
+this review are fixed in development source. Source publication is authorized; these remaining release gaps are not waived.

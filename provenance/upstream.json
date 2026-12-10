@@ -942,13 +942,17 @@
     "welcome.qml": "c7d725fcad41803ef0bfd069d8a44d56cfc0944f6c0b0cb82df9dd30344530b5"
   },
   "adaptedFiles": [
-    "shell.qml",
-    "modules/ii/notificationPopup/NotificationPopup.qml",
     "modules/common/Directories.qml",
-    "modules/ii/sidebarRight/SidebarRightContent.qml",
     "modules/ii/bar/Media.qml",
+    "modules/ii/bar/Workspaces.qml",
     "modules/ii/mediaControls/MediaControls.qml",
     "modules/ii/mediaControls/PlayerControl.qml",
-    "services/MprisController.qml"
+    "modules/ii/notificationPopup/NotificationPopup.qml",
+    "modules/ii/sidebarRight/SidebarRightContent.qml",
+    "services/MprisController.qml",
+    "shell.qml",
+    "services/Network.qml",
+    "modules/ii/sidebarRight/wifiNetworks/WifiDialog.qml",
+    "modules/ii/sidebarRight/wifiNetworks/WifiNetworkItem.qml"
   ]
 }

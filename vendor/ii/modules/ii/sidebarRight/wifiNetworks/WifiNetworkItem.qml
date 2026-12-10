@@ -66,6 +66,7 @@ DialogListItem {
 
                 onAccepted: {
                     Network.changePassword(root.wifiNetwork, passwordField.text);
+                    passwordField.clear();
                 }
             }
 
@@ -80,6 +81,7 @@ DialogListItem {
                     buttonText: Translation.tr("Cancel")
                     onClicked: {
                         root.wifiNetwork.askingPassword = false;
+                        passwordField.clear();
                     }
                 }
 
@@ -87,6 +89,7 @@ DialogListItem {
                     buttonText: Translation.tr("Connect")
                     onClicked: {
                         Network.changePassword(root.wifiNetwork, passwordField.text);
+                        passwordField.clear();
                     }
                 }
             }

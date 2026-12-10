@@ -34,12 +34,12 @@
   },
   "modules/ii/mediaControls/PlayerControl.qml": {
     "originalSha256": "c5025c42e517491f1070a8332d02f9a3d1b60745919935c3a4c531692058f4e4",
-    "sha256": "3a41cb72697cb5195b179f1e1caef2bc976e2ef57208e4729709545955e1da1a",
+    "sha256": "597fe7cd942c1cd1f3c3ae9618d2076992a995815fd213514de5c6c598091238",
     "repository": "https://github.com/tslove923/dots-hyprland",
     "revision": "3dbe1333f02f0b78080eaae4ff6026e4579f642f",
     "sourcePath": "dots/.config/quickshell/ii/modules/ii/mediaControls/PlayerControl.qml",
     "forkSha256": "d96607aae12bd666463c42d1306c868caa1482a20b8747633722670fde9e4807",
-    "reason": "Use original Trevor fork MPRIS QML, including player selection fixes. Album-art fetch alone uses an argv-safe downloader; visual QML is unchanged."
+    "reason": "Original Trevor fork player UI; shell-free cover download and user-requested thumbnail click calling MPRIS Raise to activate the owning app/media tab. Visual presentation unchanged."
   },
   "services/MprisController.qml": {
     "originalSha256": "e0b95e4f23416b3cedce287b0810bc180a81eea7d499799d728850d2760a4352",
@@ -49,5 +49,25 @@
     "sourcePath": "dots/.config/quickshell/ii/services/MprisController.qml",
     "forkSha256": "108c1e487180de925845b9f3f0943fbe56cb516bdd89abdf03088eb1ab92332c",
     "reason": "Use original Trevor fork MPRIS QML, including player selection fixes."
+  },
+  "modules/ii/bar/Workspaces.qml": {
+    "originalSha256": "e133fa848c16a73298d336b84625daae51a7f7621e2d6bd34d699d048f5900da",
+    "sha256": "689e6e9c3ada7becb72d8f6685747bb0619401c9f5f6b62df193e44bb4126cdf",
+    "reason": "Preserve original workspace visual QML; substitute monitor-local Omarchy model/dispatch and host settings, plus missing-class numeral fallback. See patches/workspaces-omarchy.patch."
+  },
+  "services/Network.qml": {
+    "originalSha256": "e0da9a9a0d38ad1d90a3d39ef33a39c325ce313c9cb78895456d3f1f2a534aaa",
+    "sha256": "9a7b5d90d3f7d6b5b78282e7812ca26951802c732dfb3f7f9e5dba9c6856b71a",
+    "reason": "Repair new-network password submission using nmcli stdin, retain retry target, report errors, and refresh/clear live connection state. Preserve upstream dialog and service. See patches/wifi-connections.patch."
+  },
+  "modules/ii/sidebarRight/wifiNetworks/WifiDialog.qml": {
+    "originalSha256": "7cdab3febdb24aee5a6bf83e3349a4131d665bbcaf2328d115d2076c3a2ce218",
+    "sha256": "b24a455bc02aebbe565df19fa4160b555333cb03a47e827229d71ded7f6bfade",
+    "reason": "Repair new-network password submission using nmcli stdin, retain retry target, report errors, and refresh/clear live connection state. Preserve upstream dialog and service. See patches/wifi-connections.patch."
+  },
+  "modules/ii/sidebarRight/wifiNetworks/WifiNetworkItem.qml": {
+    "originalSha256": "f2254462962a72b2522148919e17cf204bd80151ea6a284f7070cdc6e6a32367",
+    "sha256": "afe18bfeedaad725d5bea25e918e63aaa26bd6b4f0ff5c5f3afa89be4dd93554",
+    "reason": "Repair new-network password submission using nmcli stdin, retain retry target, report errors, and refresh/clear live connection state. Preserve upstream dialog and service. See patches/wifi-connections.patch."
   }
 }

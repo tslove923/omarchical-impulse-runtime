@@ -4,6 +4,7 @@ import fcntl
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import sys
@@ -144,7 +145,23 @@ def doctor():
     return bool(errors)
 
 
+def desktop_scope_command(cgroup, env):
+    # A launcher started over SSH retains that logind session even after
+    # setsid/reparenting. Polkit then denies desktop NetworkManager operations.
+    # A user-manager scope gives it the active local user's authorization.
+    # Leave private test buses and processes already in desktop scopes alone.
+    bus = f"unix:path=/run/user/{os.getuid()}/bus"
+    if env.get("DBUS_SESSION_BUS_ADDRESS") != bus or not re.search(r"/session-[^/]+\.scope(?:\n|$)", cgroup):
+        return None
+    return ["systemd-run", "--user", "--scope", "--quiet", "--collect", "--",
+            sys.executable, str(Path(__file__).resolve()), "serve"]
+
+
 def serve():
+    if sys.platform == "linux":
+        command = desktop_scope_command(Path("/proc/self/cgroup").read_text(), os.environ)
+        if command:
+            os.execvpe(command[0], command, os.environ.copy())
     prepare()
     lock = os.open(BASE / "runtime.lock", os.O_CREAT | os.O_RDWR, 0o600)
     try:

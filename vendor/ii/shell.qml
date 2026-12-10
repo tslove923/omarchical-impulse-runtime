@@ -18,6 +18,7 @@ import qs.modules.ii.notificationPopup
 import qs.modules.ii.regionSelector
 import qs.modules.ii.onScreenKeyboard
 import qs.modules.nativeMediaBridge
+import qs.modules.nativeWorkspacesBridge
 import qs.modules.ii.sessionScreen
 
 ShellRoot {
@@ -29,6 +30,7 @@ ShellRoot {
         active: Config.ready
         component: Scope {
             NativeMediaBridge {}
+            NativeWorkspacesBridge {}
             SidebarRight {}
             NotificationPopup {}
             RegionSelector {}

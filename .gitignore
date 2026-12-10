@@ -2,3 +2,6 @@ __pycache__/
 *.pyc
 .DS_Store
 test-artifacts/
+
+# Internal machine/session audit; not distribution documentation.
+docs/OMARCHICAL-IMPULSE.md

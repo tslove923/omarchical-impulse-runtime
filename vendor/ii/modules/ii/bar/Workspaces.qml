@@ -3,6 +3,7 @@ import qs
 import qs.services
 import qs.modules.common
 import qs.modules.common.models
+import qs.modules.nativeWorkspacesBridge
 import qs.modules.common.widgets
 import qs.modules.common.functions
 import QtQuick
@@ -15,9 +16,14 @@ ButtonMouseArea {
     id: root
 
     readonly property HyprlandMonitor monitor: Hyprland.monitorFor(root.QsWindow.window?.screen)
-    WorkspaceModel {
+    property int requestedCount: 7
+    property bool hostShowAppIcons: true
+    readonly property int renderedCount: wsModel.shownCount
+    readonly property string renderedState: JSON.stringify({count: wsModel.shownCount, active: wsModel.activeWorkspace, ids: wsModel.ids, occupied: wsModel.occupied, monitor: monitor?.name})
+    OmarchyWorkspaceModel {
         id: wsModel
         monitor: root.monitor
+        requestedCount: root.requestedCount
     }
 
     property bool vertical: Config.options.bar.vertical
@@ -30,7 +36,7 @@ ButtonMouseArea {
     property real workspaceIconSizeShrinked: workspaceButtonWidth * 0.55
     property real workspaceIconOpacityShrinked: 1
     property real workspaceIconMarginShrinked: -4
-    property int workspaceIndexInGroup: (monitor?.activeWorkspace?.id - 1) % wsModel.shownCount
+    property int workspaceIndexInGroup: wsModel.activeIndex
     property real specialTextSize: workspaceButtonWidth * 0.5
 
     Layout.alignment: vertical ? Qt.AlignHCenter : Qt.AlignVCenter
@@ -54,7 +60,7 @@ ButtonMouseArea {
     }
 
     function switchWorkspaceToHovered() {
-        Hyprland.dispatch(`hl.dsp.focus({workspace = ${wsModel.getWorkspaceIdAt(hoverIndex)}})`);
+        wsModel.focusAt(hoverIndex);
     }
 
     function toggleSpecial() {
@@ -69,12 +75,7 @@ ButtonMouseArea {
         else if (mouse.button == Qt.BackButton) 
             toggleSpecial()
     }
-    onWheel: event => {
-        if (event.angleDelta.y < 0)
-            Hyprland.dispatch(`hl.dsp.focus({workspace = "r+1"})`);
-        else if (event.angleDelta.y > 0)
-            Hyprland.dispatch(`hl.dsp.focus({workspace = "r-1"})`);
-    }
+    onWheel: event => wsModel.scroll(event.angleDelta.y)
 
     // Indications
     Item {
@@ -217,11 +218,11 @@ ButtonMouseArea {
                 delegate: WorkspaceItem {
                     id: wsApp
                     property var biggestWindow: wsModel.biggestWindow[index]
-                    property var mainAppIconSource: Quickshell.iconPath(AppSearch.guessIcon(biggestWindow?.class), "image-missing")
+                    property var mainAppIconSource: wsModel.iconFor(biggestWindow)
 
                     AppIcon {
                         id: appIcon
-                        property real cornerMargin: (!root.superPressAndHeld && Config.options?.bar.workspaces.showAppIcons && wsApp.biggestWindow) ? (root.workspaceButtonWidth - root.workspaceIconSize) / 2 : root.workspaceIconMarginShrinked
+                        property real cornerMargin: (!root.superPressAndHeld && root.hostShowAppIcons && wsApp.biggestWindow) ? (root.workspaceButtonWidth - root.workspaceIconSize) / 2 : root.workspaceIconMarginShrinked
                         anchors {
                             bottom: parent.bottom
                             right: parent.right
@@ -261,9 +262,9 @@ ButtonMouseArea {
                             brightness: 0
                             source: appIcon
 
-                            opacity: !Config.options?.bar.workspaces.showAppIcons ? 0 : (wsApp.biggestWindow && !root.superPressAndHeld && Config.options?.bar.workspaces.showAppIcons) ? 1 : wsApp.biggestWindow ? root.workspaceIconOpacityShrinked : 0
+                            opacity: !root.hostShowAppIcons ? 0 : (wsApp.biggestWindow && !root.superPressAndHeld && root.hostShowAppIcons) ? 1 : wsApp.biggestWindow ? root.workspaceIconOpacityShrinked : 0
                             visible: opacity > 0
-                            scale: ((!root.superPressAndHeld && Config.options?.bar.workspaces.showAppIcons) ? root.workspaceIconSize : root.workspaceIconSizeShrinked) / root.workspaceIconSize
+                            scale: ((!root.superPressAndHeld && root.hostShowAppIcons) ? root.workspaceIconSize : root.workspaceIconSizeShrinked) / root.workspaceIconSize
 
                             Behavior on opacity {
                                 animation: Appearance.animation.elementMoveFast.numberAnimation.createObject(this)
@@ -367,7 +368,7 @@ ButtonMouseArea {
 
     component NumberWorkspaceItem: WorkspaceItem {
         id: wsNum
-        property bool hasBiggestWindow: !!wsModel.biggestWindow[index]
+        property bool hasBiggestWindow: !!wsModel.iconFor(wsModel.biggestWindow[index])
         property int wsId: wsModel.getWorkspaceIdAt(index)
         property color contentColor: (wsModel.occupied[wsNum.index] && wsId !== wsModel.fakeWorkspace) ? Appearance.colors.colOnSecondaryContainer : Appearance.colors.colOnLayer1Inactive
         property bool showingNumbers: {
@@ -375,7 +376,7 @@ ButtonMouseArea {
                 return true;
             if (GlobalStates.screenLocked)
                 return false;
-            if (Config.options?.bar.workspaces.alwaysShowNumbers && (!Config.options?.bar.workspaces.showAppIcons || !wsNum.hasBiggestWindow))
+            if ((!root.hostShowAppIcons || !wsNum.hasBiggestWindow) || Config.options?.bar.workspaces.alwaysShowNumbers && !root.hostShowAppIcons)
                 return true;
             return false;
         }

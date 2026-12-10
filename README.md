@@ -2,8 +2,16 @@
 
 **The real Illogical Impulse Quickshell sidebar—not an Omarchy-styled recreation.**
 
-This is a separate replacement for
+This is the current native implementation on `main` of
 [omarchy-ii-control-center](https://github.com/tslove923/omarchy-ii-control-center).
+The previous adapted implementation is preserved on the
+[`deprecated` branch](https://github.com/tslove923/omarchy-ii-control-center/tree/deprecated).
+The plugin ID is now `trevor.ii-native-control-center`; existing installations
+should use the migration-aware installer below rather than updating files in place.
+
+**Development status:** this is the current implementation, not a tagged stable
+release. See the [release checklist](docs/PUBLIC-RELEASE-CHECKLIST.md) for known
+coverage gaps, including physical drag/drop and fresh-profile lifecycle tests.
 It keeps that plugin's exact SVG icon and 400 ms hover-to-open behavior, but runs
 the original [Illogical Impulse](https://github.com/end-4/dots-hyprland) Android
 control center in its own Quickshell process. Omarchy retains its bar and desktop.
@@ -32,6 +40,8 @@ Use an Arch/Omarchy **desktop session**, as the desktop user, with this checkout
 at a permanent path. Quickshell must already be installed (as on current Omarchy).
 
 ```sh
+git clone --branch main https://github.com/tslove923/omarchy-ii-control-center.git
+cd omarchy-ii-control-center
 ./bin/install --packages
 ```
 
@@ -110,7 +120,7 @@ and mounting the clock editor. The unchanged `WorldClocks.qml` comes from
 Trevor's public fork at `3dbe1333f02f0b78080eaae4ff6026e4579f642f`;
 `provenance/extensions.json` records its exact source and hash.
 
-The companion [native MPRIS plugin](../omarchy-ii-native-mpris) mounts the actual
+The companion [native MPRIS plugin](https://github.com/tslove923/omarchy-ii-mpris-indicator) mounts the actual
 fork `Media`, `MediaControls`, `PlayerControl` and `MprisController` in this same
 runtime. The host reserves bar geometry only; original QML paints the media UI.
 The original popup, transport controls and Cava visualizer remain intact. Only

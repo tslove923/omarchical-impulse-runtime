@@ -10,6 +10,15 @@ import Quickshell
 WindowDialog {
     id: root
     backgroundHeight: 600
+    Component.onCompleted: Network.update()
+
+    StyledText {
+        Layout.fillWidth: true
+        visible: Network.wifiConnectionError.length > 0
+        text: Network.wifiConnectionError
+        textFormat: Text.PlainText
+        wrapMode: Text.Wrap
+    }
 
     WindowDialogTitle {
         text: Translation.tr("Connect to Wi-Fi")
@@ -47,6 +56,11 @@ WindowDialog {
     }
     WindowDialogSeparator {}
     WindowDialogButtonRow {
+        DialogButton {
+            buttonText: Translation.tr("Refresh")
+            enabled: !Network.wifiScanning
+            onClicked: Network.rescanWifi()
+        }
         DialogButton {
             buttonText: Translation.tr("Details")
             onClicked: {

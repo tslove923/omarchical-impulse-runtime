@@ -79,3 +79,10 @@ and other elements. Do not reactivate an old runtime-owning generation on remova
 Keep runtime.lock in the Python supervisor with close_fds=True; never pass flock
 into Quickshell. Engine helpers such as nmcli monitor may survive engine exit.
 Run tests/test-lock-lifecycle.py before changing process ownership.
+
+## Agent attribution
+
+Credit work performed by OpenAI Codex with the commit trailer
+`Co-authored-by: Codex <codex@openai.com>`. Do not attribute Codex work to Claude.
+Preserve genuine author/co-author credits in inherited history; do not rewrite
+previous contributors' work to change the GitHub contributors display.

@@ -16,7 +16,7 @@ The checks below remain the gate for a tagged stable release.
 - Slim workspace model and wrapper checks pass. Installed state was compared
   against compositor state, not inferred from runtime readiness.
 
-## Before a public release
+## Before a tagged stable release
 
 1. Exercise an actual drag/drop across sections, cancellation and removal;
    click-target registration is tested, but a live pointer drag and its ghost
@@ -38,3 +38,8 @@ The checks below remain the gate for a tagged stable release.
 
 The concrete host input, width setting and documentation gaps found during
 this review are fixed in development source. Source publication is authorized; these remaining release gaps are not waived.
+
+Publication packaging check (2026-12-10): current Omarchy validation rejects
+internal symlinks. Native namespace modules are now packaged as ordinary
+directories, byte-checked against canonical `native/` adapters. Refresh them
+with `python3 bin/sync-native-modules` after changing native adapter sources.

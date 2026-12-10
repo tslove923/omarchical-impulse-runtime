@@ -63,14 +63,23 @@ for relative, metadata in extensions.items():
     path = inside(VENDOR, relative)
     check(path.is_file() and digest(path) == metadata.get("sha256"), f"Extension differs from recorded original source: {relative}")
 mounts = {"modules/nativeWorldClocks": "native/worldClocks", "modules/nativeMediaBridge": "native/mpris", "modules/nativeWorkspacesBridge": "native/workspaces"}
+adapter_inventory = set()
 for relative, target in mounts.items():
     mount = VENDOR / relative
-    check(mount.is_symlink() and mount.resolve() == (ROOT / target).resolve(), f"Unexpected native namespace mount: {relative}")
+    check(mount.is_dir() and not mount.is_symlink(), f"Native namespace must be a packaged directory: {relative}")
+    for source in (ROOT / target).rglob("*"):
+        if not source.is_file() or "__pycache__" in source.parts or source.suffix == ".pyc":
+            continue
+        name = source.relative_to(ROOT / target)
+        packaged = mount / name
+        adapter_inventory.add((Path(relative) / name).as_posix())
+        check(packaged.is_file() and not packaged.is_symlink() and digest(packaged) == digest(source),
+              f"Packaged native adapter differs from canonical source: {relative}/{name}")
 for path in VENDOR.rglob("*"):
     if path.is_symlink():
-        check(path.relative_to(VENDOR).as_posix() in mounts, f"Unrecorded vendor symlink: {path}")
+        check(False, f"Plugin distribution cannot contain vendor symlinks: {path}")
 actual = {p.relative_to(VENDOR).as_posix() for p in VENDOR.rglob("*") if p.is_file()}
-expected_inventory = set(originals) | set(extensions)
+expected_inventory = set(originals) | set(extensions) | adapter_inventory
 check(actual == expected_inventory, f"Vendor inventory differs: extra={sorted(actual - expected_inventory)}; missing={sorted(expected_inventory - actual)}")
 
 imports = 0

@@ -1,0 +1,16 @@
+#!/usr/bin/env python3
+"""Package canonical native adapters without Omarchy-forbidden internal symlinks."""
+from pathlib import Path
+import shutil
+
+root = Path(__file__).resolve().parent.parent
+for module, source in (("nativeWorldClocks", "worldClocks"), ("nativeMediaBridge", "mpris"), ("nativeWorkspacesBridge", "workspaces")):
+    canonical = root / "native" / source
+    destination = root / "vendor/ii/modules" / module
+    if destination.is_symlink():
+        if destination.resolve() != canonical.resolve():
+            raise SystemExit(f"Refusing foreign module link: {destination}")
+        destination.unlink()  # only our namespace link; canonical files remain
+    shutil.copytree(canonical, destination, dirs_exist_ok=True,
+                    ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
+print("Packaged all three native modules; verify with tests/verify-source.py.")

@@ -14,6 +14,10 @@ singletons or substitute native app windows for its in-panel dialogs.
 - The service owns a separate Quickshell process rooted at `vendor/ii`. Each
   process therefore gets its correct, independent virtual `qs` namespace.
   Importing both full shells into one root is not equivalent.
+- Internal plugin symlinks are rejected by current Omarchy validation. Canonical
+  adapters live in `native/`; run `python3 bin/sync-native-modules` after editing
+  them. The packaged `vendor/ii/modules/native*` directories must be byte-equal
+  copies, enforced by `tests/verify-source.py`, never independent implementations.
 - `vendor/ii/shell.qml` is the reduced startup adapter; never run upstream's
   original startup wholesale. It starts a second desktop and ConflictKiller.
 - Preserve original UI code. Any unavoidable compatibility fixes must be small,

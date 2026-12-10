@@ -1,0 +1,3 @@
+module qs.modules.nativeWorldClocks
+singleton ClockSettings 1.0 ClockSettings.qml
+WorldClocksDialog 1.0 WorldClocksDialog.qml

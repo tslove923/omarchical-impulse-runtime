@@ -108,3 +108,20 @@ with tempfile.TemporaryDirectory() as temporary:
     except RuntimeError as error:assert 'runtime.log' in str(error)
     else:raise AssertionError('readiness deadline not enforced')
     print('PASS readiness timeout reports runtime log')
+    # A pre-branding native install must restore its actual ID, not the older
+    # adapted implementation, and unrelated settings must remain intact.
+    native_legacy='trevor.ii-native-control-center'
+    for rows in cfg['bar']['layout'].values():
+        for row in rows:
+            if row['id']==m.OLD:row['id']=native_legacy
+    known[native_legacy]={'id':native_legacy,'enabled':True}
+    sync()
+    m.runtime_status=lambda **kwargs:{'ready':True}
+    m.wait_notification_release=lambda:None
+    m.install()
+    assert json.loads(m.STATE.read_text())['oldPlugin']==native_legacy
+    assert not m.locations(cfg,native_legacy) and m.locations(cfg,m.PLUGIN)
+    m.uninstall()
+    assert m.locations(cfg,native_legacy)[0]['entry']['mySetting']==17
+    assert cfg['newSetting']=='preserved' and m.locations(cfg,'new-user-widget')
+    print('PASS pre-branding native ID rollback preserves original settings')

@@ -4,7 +4,7 @@ import qs.Ui
 
 BarWidget {
     id: root
-    moduleName: "trevor.ii-native-control-center"
+    moduleName: "omarchical-impulse.control-center"
     implicitWidth: button.implicitWidth
     implicitHeight: button.implicitHeight
     readonly property string launcher: decodeURIComponent(Qt.resolvedUrl("../bin/ii-control-center").toString().replace(/^file:\/\//, ""))

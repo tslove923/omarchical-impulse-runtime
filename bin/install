@@ -11,8 +11,9 @@ import sys
 import tempfile
 import time
 
-PLUGIN = "trevor.ii-native-control-center"
+PLUGIN = "omarchical-impulse.control-center"
 OLD = "trevor.ii-control-center"
+LEGACY_IDS = ("trevor.ii-native-control-center", OLD)
 NOTIFICATIONS = "omarchy.notifications"
 ROOT = Path(__file__).resolve().parent.parent
 CONFIG = Path.home() / ".config/omarchy/shell.json"
@@ -156,19 +157,20 @@ def disable_references(plugin):
 
 
 def restore_old(state):
+    old = state.get("oldPlugin", OLD)
     if not state.get("oldDisabledByInstaller"):
         return
     # A user has already put it back: leave their new placement/settings intact.
-    if locations(config(), OLD):
+    if locations(config(), old):
         return
     original = state.get("oldLocations", [])
     first = next((loc for loc in original if loc["section"]), None)
     placement = ({"section": first["section"], "index": first["index"]} if first else {})
-    checked("enablePlugin", OLD, json.dumps(placement))
+    checked("enablePlugin", old, json.dumps(placement))
     if first and isinstance(first["entry"], dict):
         for key, value in first["entry"].items():
             if key != "id":
-                checked("setBarWidget", OLD, key, json.dumps(value),
+                checked("setBarWidget", old, key, json.dumps(value),
                         json.dumps({"section": first["section"], "index": first["index"]}))
     # Host IPC has no plugin-record-setting API, nor duplicate-widget insertion.
     # Merge only the previous plugin's own missing records, never an old whole file.
@@ -180,7 +182,7 @@ def restore_old(state):
                 entries = current.setdefault("bar", {}).setdefault("layout", {}).setdefault(loc["section"], [])
             else:
                 entries = current.setdefault("plugins", [])
-                entries[:] = [entry for entry in entries if entry_id(entry) != OLD]
+                entries[:] = [entry for entry in entries if entry_id(entry) != old]
             entries.insert(min(loc["index"], len(entries)), loc["entry"])
         # Check that no external edit raced the narrow rollback merge.
         baseline = CONFIG.read_bytes() if CONFIG.exists() else None
@@ -236,6 +238,7 @@ def install(packages=False):
         raise RuntimeError("The Omarchy shell must be running")
     effective = config()
     installed = plugins()
+    old = next((candidate for candidate in LEGACY_IDS if locations(effective, candidate)), OLD)
     if NOTIFICATIONS not in installed:
         raise RuntimeError("This Omarchy shell has no omarchy.notifications plugin; unsupported notification handover")
     if TARGET.exists() or TARGET.is_symlink():
@@ -259,8 +262,8 @@ def install(packages=False):
     os.chmod(backup, 0o600)
     state = {"plugin": PLUGIN, "status": "installing", "backup": str(backup),
              "configExisted": CONFIG.exists(), "root": str(ROOT),
-             "oldLocations": locations(effective, OLD),
-             "oldPreviouslyEnabled": bool(installed.get(OLD, {}).get("enabled")),
+             "oldPlugin": old, "oldLocations": locations(effective, old),
+             "oldPreviouslyEnabled": bool(installed.get(old, {}).get("enabled")),
              "notificationsPreviouslyEnabled": bool(installed[NOTIFICATIONS].get("enabled")),
              "oldDisabledByInstaller": False, "notificationsDisabledByInstaller": False,
              "createdSymlink": False,
@@ -280,11 +283,11 @@ def install(packages=False):
         else:
             raise RuntimeError("Omarchy did not discover the new plugin")
         if state["oldLocations"]:
-            if OLD not in plugins():
+            if old not in plugins():
                 raise RuntimeError("The previous plugin is referenced but not installed; cannot safely disable it")
             state["oldDisabledByInstaller"] = True
             save(state)
-            disable_references(OLD)
+            disable_references(old)
         if installed[NOTIFICATIONS].get("enabled"):
             state["notificationsDisabledByInstaller"] = True
             save(state)

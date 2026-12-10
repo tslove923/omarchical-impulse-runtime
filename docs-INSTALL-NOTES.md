@@ -10,7 +10,7 @@ pinned user fonts, and the private Python virtual environment. It does not enabl
 AUR installation automatically.
 
 The checkout stays where it is; installation creates a symlink at
-`~/.config/omarchy/plugins/trevor.ii-native-control-center`. A nonmatching
+`~/.config/omarchy/plugins/omarchical-impulse.control-center`. A nonmatching
 existing file, symlink, or directory is never replaced. Do not move the checkout
 while installed.
 
@@ -37,7 +37,7 @@ unrelated daemon never triggers this fallback. The restart is recorded in the
 rollback metadata, and the original runtime must still report ready afterward.
 
 A timestamped shell configuration backup and an incremental rollback record
-are stored under `${XDG_STATE_HOME:-~/.local/state}/trevor.ii-native-control-center/`.
+are stored under `${XDG_STATE_HOME:-~/.local/state}/omarchical-impulse.control-center/`.
 If an operation fails after mutation starts, run `bin/uninstall` to finish
 rollback; the installation record is deliberately retained. Re-running install
 when fully installed preserves the original rollback record.

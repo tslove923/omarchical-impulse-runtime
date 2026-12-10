@@ -1,16 +1,24 @@
 {
   "schemaVersion": 1,
-  "id": "trevor.ii-native-control-center",
-  "name": "ii Native Control Center",
+  "id": "omarchical-impulse.control-center",
+  "name": "Omarchical Impulse — Control Center",
   "version": "1.0.0",
-  "author": "Trevor",
+  "author": "tslove923",
   "description": "The actual Illogical Impulse Quickshell Android sidebar, launched intact alongside Omarchy.",
-  "kinds": ["bar-widget", "service"],
+  "kinds": [
+    "bar-widget",
+    "service"
+  ],
   "keepLoaded": true,
-  "entryPoints": {"barWidget": "ui/Bar.qml", "service": "ui/Runtime.qml"},
+  "entryPoints": {
+    "barWidget": "ui/Bar.qml",
+    "service": "ui/Runtime.qml"
+  },
   "barWidget": {
-    "displayName": "ii Native Control Center",
+    "displayName": "Omarchical Impulse Control Center",
     "description": "Hover to open the original Illogical Impulse Android control center",
-    "category": "System", "allowMultiple": false, "defaultSection": "right"
+    "category": "System",
+    "allowMultiple": false,
+    "defaultSection": "right"
   }
 }

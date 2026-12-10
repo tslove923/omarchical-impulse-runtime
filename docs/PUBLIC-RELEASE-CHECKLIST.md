@@ -1,7 +1,7 @@
 # Public release readiness
 
 Trevor authorized publishing the native implementations as the default `main`
-branches on 2026-12-10, with old published versions preserved on `deprecated`.
+branches on 2026-12-10, with old GitHub source versions preserved on `deprecated`.
 This is a development-source publication, not a claim of stable-release readiness.
 The checks below remain the gate for a tagged stable release.
 
@@ -60,3 +60,8 @@ although title/style, transport and artwork activation completed; the earlier
 development-checkout run reported 50 points. Cava/popup timing in archive runs
 remains unverified. Neither the full-panel assertion nor visualizer failure is
 being treated as a stable-release pass.
+
+Branding: plugin IDs now use `omarchical-impulse.control-center`,
+`omarchical-impulse.mpris`, and `omarchical-impulse.workspaces`. These repositories
+are GitHub source distributions; none has been published to the plugin store.
+Existing private profile data paths are intentionally unchanged.

@@ -225,5 +225,5 @@ if __name__ == "__main__":
     try:
         sys.exit(main())
     except (RuntimeError, OSError, ValueError, subprocess.SubprocessError) as exc:
-        print(f"ii Native Control Center: {exc}", file=sys.stderr)
+        print(f"Omarchical Impulse Control Center: {exc}", file=sys.stderr)
         sys.exit(1)

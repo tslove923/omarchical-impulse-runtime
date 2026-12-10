@@ -1,60 +1,30 @@
-# Installation and rollback contracts
+# Runtime installation lifecycle
 
-Run `bin/install` from an ordinary user session with the Omarchy shell running.
-The default command does **not** install system packages. It checks `doctor`,
-validates the manifest, reads the effective configuration and discovered plugins,
-and prepares the private ii runtime before touching the plugin directory or shell
-configuration. `bin/install --packages` first invokes `bin/setup-dependencies`
-with `--install` as explicit permission to install missing official Arch packages,
-pinned user fonts, and the private Python virtual environment. It does not enable
-AUR installation automatically.
+Use `bin/install [--packages]` for the shared service and each selected element's
+`bin/install` for its bar adapter. `--packages` for the runtime installs only the
+shared Qt/font dependencies; Control Center's `bin/install --packages` explicitly
+adds its backend/tools/Python dependencies. No packages are installed at startup.
 
-The checkout stays where it is; installation creates a symlink at
-`~/.config/omarchy/plugins/omarchical-impulse.control-center`. A nonmatching
-existing file, symlink, or directory is never replaced. Do not move the checkout
-while installed.
+## Existing combined installation
 
-The installer uses Omarchy's supported `listShellConfig`, `listPlugins`,
-`rescanPlugins`, `setPluginEnabled`, and `enablePlugin` IPC methods. A bar layout
-reference also enables the new plugin's singleton service entrypoint. The icon
-is placed in the right section. The previous attempt's references are removed,
-and Omarchy's built-in notification plugin is disabled **only if it was enabled**.
-The installer waits until the notification bus name is released before enabling
-the new plugin. Another notification daemon prevents completion; it is never
-killed automatically. After activation, installation is only marked successful
-once the original runtime reports ready (20-second limit), otherwise its log path
-and rollback instructions are reported.
+Before removing/updating the old runtime-owning tree, clone the new runtime and
+three current adapter checkouts into permanent directories. Then run:
 
-This is required: the original upstream ii `NotificationServer` must own
-`org.freedesktop.Notifications`; two independent notification daemons cannot
-both receive the same notifications. Other Omarchy plugins and settings remain
-intact. Some Quickshell builds retain the notification D-Bus registration after
-the service object is unloaded. If that happens, the installer verifies the
-owner PID and command line belong to the active Omarchy shell, enables the new
-service, and runs the standard `omarchy-restart-shell` command. This briefly
-restarts the bar, not applications or the desktop session. An unidentified or
-unrelated daemon never triggers this fallback. The restart is recorded in the
-rollback metadata, and the original runtime must still report ready afterward.
+```sh
+./bin/migrate --control-center /path/to/control-center \
+  --mpris /path/to/mpris --workspaces /path/to/workspaces
+```
 
-A timestamped shell configuration backup and an incremental rollback record
-are stored under `${XDG_STATE_HOME:-~/.local/state}/omarchical-impulse.control-center/`.
-If an operation fails after mutation starts, run `bin/uninstall` to finish
-rollback; the installation record is deliberately retained. Re-running install
-when fully installed preserves the original rollback record.
+Only currently enabled elements migrate. This replaces their recognized IDs in
+place, preserving positions and inline settings, and adds the runtime service.
+The old source/checkouts remain untouched. Existing notification handoff records
+are carried forward when verified, so removing Control Center can return
+notification ownership without disabling MPRIS or Workspaces.
 
-`bin/uninstall` removes the new plugin's references, stops its private child,
-restores notification ownership only when this installer changed it, and restores
-the previous plugin's bar placement/settings. An already re-enabled previous
-plugin is left in its current user-chosen position. Original unrelated config
-is never restored wholesale over newer edits. A previous plugin with extra
-`plugins[]` records or duplicate layout entries requires a narrow merge of those
-records because the current public host IPC has no API to recreate them; that
-merge preserves all unrelated effective configuration and checks for concurrent
-file edits. Only a matching symlink created by this installer is removed; the
-checkout, runtime configuration, notification history, todos, backups, and user
-data are retained. The rollback record is archived after success.
+Config backups and per-element rollback records stay outside watched plugin
+folders, under `~/.local/state/omarchical-impulse.installations/`.
 
-Dependencies and runtime need a supported Arch/Omarchy Linux session. The
-installer intentionally fails before plugin/config mutations if dependency or
-manifest checks fail. It does not claim a successful live UI check merely
-because installation completed.
+Every successful install/update/remove uses the supported restarter, requires a
+new host PID, then verifies readiness, runtime source-build identity and element
+selection. A failed check retains backups and reports failure. Do not replace a
+whole shell.json with a stale backup over newer settings.

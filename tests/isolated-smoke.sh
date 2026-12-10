@@ -3,6 +3,7 @@
 # Usage: bash tests/isolated-smoke.sh [PLUGIN_CHECKOUT]
 # Requires an active Omarchy/Hyprland session. Does not install/enable the plugin.
 set -euo pipefail
+export II_NATIVE_FEATURES=${II_NATIVE_FEATURES-control-center,mpris,workspaces}
 checkout=$(realpath "${1:-$(dirname "$0")/..}")
 [[ -f "$checkout/bin/ii-control-center" ]]
 testroot=$(mktemp -d /tmp/ii-native-smoke.XXXXXXXX)

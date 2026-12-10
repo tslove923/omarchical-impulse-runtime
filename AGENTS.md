@@ -1,4 +1,4 @@
-# Working on ii Native Control Center
+# Working on Omarchical Impulse Runtime
 
 ## Non-negotiable product requirement
 
@@ -10,8 +10,8 @@ singletons or substitute native app windows for its in-panel dialogs.
 
 ## Architecture
 
-- Omarchy loads only `ui/Bar.qml` and singleton `ui/Runtime.qml`.
-- The service owns a separate Quickshell process rooted at `vendor/ii`. Each
+- Omarchy loads only `ui/Runtime.qml`. The three elements own their separate bar adapters.
+- The headless service owns a separate Quickshell process rooted at `vendor/ii`. Each
   process therefore gets its correct, independent virtual `qs` namespace.
   Importing both full shells into one root is not equivalent.
 - Internal plugin symlinks are rejected by current Omarchy validation. Canonical
@@ -61,3 +61,17 @@ must stop only their own processes and leave normal notifications untouched.
 Preserve vendored byte identity (including upstream whitespace and line endings).
 
 See `docs/VERIFICATION.md` for observed results and explicit coverage limits.
+
+## Independent elements and verified updates
+
+Only instantiate elements selected in the host shell config. MPRIS-only and
+Workspaces-only must not claim Notifications, instantiate SidebarRight, or start
+night light. Standalone-smoke tests this with a private bus, both empty and with
+an existing notification owner. Never conflate bundled source with active UI.
+
+`bin/manage` is the shared installer/update lifecycle. Rescan alone can leave old
+QML handlers active. Every successful install/update must prove a changed host
+PID and child source-build identity, plus the selected feature set. Do not restart
+in a watched QML service's onCompleted handler (restart loop). Keep existing
+profile/venv/font paths stable. Remove only the requested element; retain runtime
+and other elements. Do not reactivate an old runtime-owning generation on removal.

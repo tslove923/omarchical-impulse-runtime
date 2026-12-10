@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Actual QML service + fake nmcli; never touches production networking.
 set -euo pipefail
+export II_NATIVE_FEATURES=${II_NATIVE_FEATURES-control-center,mpris,workspaces}
 checkout=$(realpath "${1:-$(dirname "$0")/..}")
 testroot=$(mktemp -d /tmp/ii-network-smoke.XXXXXXXX)
 mkdir -p "$testroot/runtime/services/network" "$testroot/stubs"

@@ -1,0 +1,60 @@
+#!/usr/bin/env python3
+"""Move an existing combined installation to the runtime in one verified restart.
+
+Run before updating/removing the previous runtime-owning Control Center tree.
+Only currently enabled elements are migrated; no element is added by implication.
+"""
+import argparse
+import copy
+import datetime
+import json
+from pathlib import Path
+import runpy
+import sys
+import types
+
+ROOT=Path(__file__).resolve().parent.parent
+m=types.ModuleType('manage');m.__file__=str(ROOT/'bin/manage')
+exec(compile(Path(m.__file__).read_text(),m.__file__,'exec'),m.__dict__)
+p=argparse.ArgumentParser(description=__doc__)
+for feature in ('control-center','mpris','workspaces'):p.add_argument('--'+feature,type=Path,required=True)
+a=p.parse_args()
+try:
+    if m.ipc('ping')!='ok':raise RuntimeError('Omarchy shell must be running')
+    baseline=m.CONFIG.read_bytes();document=m.read_config();original=copy.deepcopy(document)
+    selected=[feature for feature in ('control-center','mpris','workspaces') if any(m.present(document,identity) for identity in (m.IDS[feature],*m.LEGACY[feature]))]
+    roots={'runtime':ROOT,**{feature:getattr(a,feature.replace('-','_')).resolve() for feature in selected}}
+    for feature,checkout in roots.items():
+        if json.loads((checkout/'manifest.json').read_text())['id']!=m.IDS[feature]:raise RuntimeError('Wrong element checkout: '+str(checkout))
+        m.run(['omarchy','plugin','validate',checkout])
+        target=m.PLUGINS/m.IDS[feature]
+        if (target.exists() or target.is_symlink()) and target.resolve()!=checkout:raise RuntimeError('Refusing existing plugin path: '+str(target))
+    if 'control-center' in selected:
+        pid=m.notification_pid()
+        if pid and not m.known_notification_owner(pid):raise RuntimeError('Unrelated notification owner; no daemon was stopped')
+    stamp=datetime.datetime.now(datetime.timezone.utc).strftime('%Y%m%dT%H%M%S%f')
+    backup=m.STATE/('before-runtime-split-'+stamp+'.json');m.write_json(backup,original)
+    records={}
+    for feature,checkout in roots.items():
+        record_path=m.STATE/(feature+'.json')
+        if record_path.exists() and json.loads(record_path.read_text()).get('status')!='uninstalled':raise RuntimeError('Already managed; use element bin/install to update')
+        record={'plugin':m.IDS[feature],'backup':str(backup),'root':str(checkout),'createdSymlink':m.destination(checkout,m.IDS[feature]),'notificationsDisabled':False,'status':'installing'}
+        record['legacySlots']=m.edit_install(document,feature)
+        if feature=='control-center':
+            slots=record['legacySlots'] or [{'row':{'id':m.IDS[feature]}}]
+            inherited=m.inherited_notification_handoff(slots)
+            if inherited:record['notificationsDisabled']=True;record['inheritedHandoff']=inherited
+            if m.NOTIFICATIONS not in document.get('disabledPlugins',[]):
+                document.setdefault('disabledPlugins',[]).append(m.NOTIFICATIONS);record['notificationsDisabled']=True
+        m.write_json(record_path,record);records[feature]=record
+    # Stop the previous child while its original launcher/source still exists.
+    m.stop_children()
+    m.save_config(document,baseline)
+    m.ipc('rescanPlugins');m.ipc('reloadConfig')
+    m.restart_and_verify()
+    for feature,record in records.items():
+        record['status']='installed';m.write_json(m.STATE/(feature+'.json'),record)
+    print('Migrated only enabled elements:',', '.join(selected),'Backup:',backup)
+except Exception as error:
+    print('Migration not verified:',error,'— backups/records retained under',m.STATE,file=sys.stderr)
+    sys.exit(1)

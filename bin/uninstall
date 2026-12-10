@@ -1,3 +1,6 @@
-#!/usr/bin/env bash
-set -euo pipefail
-exec python3 "$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)/install" --uninstall "$@"
+#!/usr/bin/env python3
+import subprocess
+import sys
+from pathlib import Path
+root=Path(__file__).resolve().parent.parent
+sys.exit(subprocess.call([sys.executable,str(root/'bin/manage'),'uninstall','runtime',str(root),*sys.argv[1:]]))

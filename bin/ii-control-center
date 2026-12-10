@@ -18,9 +18,48 @@ LOG = BASE / "runtime.log"
 QS = os.environ.get("II_NATIVE_QS") or shutil.which("qs") or shutil.which("quickshell")
 
 
+FEATURE_IDS = {
+    "control-center": ("omarchical-impulse.control-center",),
+    "mpris": ("omarchical-impulse.mpris",),
+    "workspaces": ("omarchical-impulse.workspaces",),
+}
+
+
+def features():
+    explicit = os.environ.get("II_NATIVE_FEATURES")
+    if explicit is not None:
+        selected = set(filter(None, explicit.split(",")))
+        if selected - FEATURE_IDS.keys():
+            raise RuntimeError("Unknown runtime element")
+        return sorted(selected)
+    host = Path(os.environ.get("II_NATIVE_ORIGINAL_CONFIG_HOME", os.environ.get("XDG_CONFIG_HOME", str(Path.home() / ".config"))))
+    config = host / "omarchy/shell.json"
+    document = json.loads(config.read_text()) if config.exists() else {}
+    rows = list(document.get("plugins", []))
+    for entries in document.get("bar", {}).get("layout", {}).values():
+        if isinstance(entries, list):
+            rows.extend(entries)
+    enabled = {row if isinstance(row, str) else row.get("id") for row in rows if isinstance(row, (dict, str))}
+    enabled -= set(document.get("disabledPlugins", []))
+    return sorted(name for name, ids in FEATURE_IDS.items() if enabled.intersection(ids))
+
+
+def build_id():
+    import hashlib
+    digest = hashlib.sha256()
+    for path in sorted(ROOT.rglob("*")):
+        if path.is_file() and ".git" not in path.parts and "__pycache__" not in path.parts and path.suffix != ".pyc":
+            digest.update(str(path.relative_to(ROOT)).encode())
+            digest.update(path.read_bytes())
+    return digest.hexdigest()
+
+
 def environment():
     env = os.environ.copy()
+    env["LANG"] = "C.UTF-8"
     env["II_NATIVE_HOME"] = str(BASE)
+    env["II_NATIVE_FEATURES"] = ",".join(features())
+    env["II_NATIVE_BUILD"] = build_id()
     env.setdefault("II_NATIVE_ORIGINAL_CONFIG_HOME", str(Path(env.get("XDG_CONFIG_HOME", Path.home() / ".config"))))
     env.setdefault("II_NATIVE_ORIGINAL_STATE_HOME", str(Path(env.get("XDG_STATE_HOME", Path.home() / ".local/state"))))
     env.setdefault("II_NATIVE_ORIGINAL_CACHE_HOME", str(Path(env.get("XDG_CACHE_HOME", Path.home() / ".cache"))))
@@ -47,7 +86,13 @@ def prepare():
     runtime_link = BASE / "config/quickshell/ii"
     if runtime_link.is_symlink():
         if runtime_link.resolve() != SHELL.parent:
-            raise RuntimeError(f"Runtime link points elsewhere: {runtime_link}")
+            previous = runtime_link.resolve()
+            manifest = previous.parents[1] / "manifest.json"
+            identity = json.loads(manifest.read_text()).get("id") if manifest.is_file() else None
+            if identity not in ("omarchical-impulse.control-center", "trevor.ii-native-control-center") or previous.name != "ii" or previous.parent.name != "vendor":
+                raise RuntimeError(f"Runtime link points elsewhere: {runtime_link}")
+            runtime_link.unlink()
+            runtime_link.symlink_to(SHELL.parent, target_is_directory=True)
     elif runtime_link.exists():
         raise RuntimeError(f"Refusing to replace existing runtime: {runtime_link}")
     else:
@@ -172,7 +217,7 @@ def serve():
     if not QS:
         raise RuntimeError("Missing Quickshell; run bin/setup-dependencies")
     # Never silently steal the desktop's notification bus name.
-    if notification_owner():
+    if "control-center" in features() and notification_owner():
         raise RuntimeError("Another notification server owns org.freedesktop.Notifications. Use bin/install to hand off Omarchy notifications first; see docs/DEPENDENCIES.md for mako/dunst.")
     stream = os.open(LOG, os.O_CREAT | os.O_APPEND | os.O_WRONLY, 0o600)
     os.dup2(stream, 1)
@@ -194,7 +239,9 @@ def main():
         return serve()
     if action == "status":
         online = ready()
-        print(json.dumps({"ready": online, "runtime": str(SHELL), "profile": str(BASE), "log": str(LOG)}))
+        actual = ipc("nativeRuntime", "build").stdout.strip() if online else ""
+        active = ipc("nativeRuntime", "features").stdout.strip() if online else ""
+        print(json.dumps({"ready": online, "runtime": str(SHELL), "profile": str(BASE), "log": str(LOG), "build": actual, "expectedBuild": build_id(), "features": active.split(",") if active else []}))
         return 0 if online else 1
     if action == "stop":
         if ready():
@@ -203,6 +250,8 @@ def main():
     if action not in ("open", "close", "toggle"):
         print("Usage: ii-control-center {doctor|prepare|serve|status|open|close|toggle|stop}", file=sys.stderr)
         return 2
+    if "control-center" not in features():
+        raise RuntimeError("Control Center is not enabled; the shared runtime can serve MPRIS/Workspaces without it.")
     if action == "close" and not ready():
         return 0
     if not ready():

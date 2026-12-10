@@ -22,15 +22,26 @@ import qs.modules.nativeWorkspacesBridge
 import qs.modules.ii.sessionScreen
 
 ShellRoot {
-    Component.onCompleted: {
-        MaterialThemeLoader.reapplyTheme();
-        Hyprsunset.load();
+    readonly property var elements: (Quickshell.env("II_NATIVE_FEATURES") || "").split(",")
+    IpcHandler {
+        target: "nativeRuntime"
+        function build(): string { return Quickshell.env("II_NATIVE_BUILD") || ""; }
+        function features(): string { return Quickshell.env("II_NATIVE_FEATURES") || ""; }
     }
     LazyLoader {
         active: Config.ready
         component: Scope {
-            NativeMediaBridge {}
-            NativeWorkspacesBridge {}
+            LazyLoader { active: elements.includes("mpris"); component: NativeMediaBridge {} }
+            LazyLoader { active: elements.includes("workspaces"); component: NativeWorkspacesBridge {} }
+        }
+    }
+    LazyLoader {
+        active: Config.ready && elements.includes("control-center")
+        component: Scope {
+            Component.onCompleted: {
+                MaterialThemeLoader.reapplyTheme();
+                Hyprsunset.load();
+            }
             SidebarRight {}
             NotificationPopup {}
             RegionSelector {}

@@ -3,17 +3,17 @@
 # enabling a plugin, starting its real launcher, or touching desktop settings.
 # Usage: bash tests/wrapper-smoke.sh [PLUGIN_CHECKOUT] [OMARCHY_SHELL_ROOT]
 set -euo pipefail
+export II_NATIVE_FEATURES=${II_NATIVE_FEATURES-control-center,mpris,workspaces}
 checkout=$(realpath "${1:-$(dirname "$0")/..}")
 hostroot=$(realpath "${2:-/usr/share/omarchy/shell}")
 qs_bin=$(command -v qs || command -v quickshell)
 for folder in Ui Commons services; do [[ -d "$hostroot/$folder" ]]; done
-[[ -f "$checkout/ui/Bar.qml" && -f "$checkout/ui/Runtime.qml" ]]
+[[ -f "$checkout/ui/Runtime.qml" ]]
 command -v dbus-run-session >/dev/null
 command -v python3 >/dev/null
 command -v rg >/dev/null
 omarchy plugin validate "$checkout"
 if [[ -x /usr/lib/qt6/bin/qmlformat ]]; then
-    /usr/lib/qt6/bin/qmlformat --ignore-settings "$checkout/ui/Bar.qml" >/dev/null
     /usr/lib/qt6/bin/qmlformat --ignore-settings "$checkout/ui/Runtime.qml" >/dev/null
 fi
 testroot=$(mktemp -d /tmp/ii-wrapper-smoke.XXXXXXXX)
@@ -40,7 +40,7 @@ ShellRoot {
     property var instances: []
     Component.onCompleted: {
         const base = @@UI_BASE@@;
-        for (const name of ["Bar.qml", "Runtime.qml"]) {
+        for (const name of ["Runtime.qml"]) {
             const component = Qt.createComponent(base + name);
             if (component.status !== Component.Ready) {
                 console.error("WRAPPER_COMPILE_FAIL " + name + " " + component.errorString());
@@ -59,8 +59,8 @@ ShellRoot {
         interval: 1000
         running: true
         onTriggered: {
-            if (root.instances.length === 2)
-                console.log("WRAPPER_PROCESS_FAILURE_COUNT " + root.instances[1].failures);
+            if (root.instances.length === 1)
+                console.log("WRAPPER_PROCESS_FAILURE_COUNT " + root.instances[0].failures);
             Qt.quit();
         }
     }
@@ -78,11 +78,10 @@ if ! dbus-run-session -- env -u HYPRLAND_INSTANCE_SIGNATURE \
     cat "$testroot/wrappers.log"
     exit 1
 fi
-rg -q 'WRAPPER_CREATE_OK Bar.qml' "$testroot/wrappers.log"
 rg -q 'WRAPPER_CREATE_OK Runtime.qml' "$testroot/wrappers.log"
 rg -q 'WRAPPER_PROCESS_FAILURE_COUNT 1' "$testroot/wrappers.log"
 [[ $(cat "$testroot/launch-observed.txt") == "$checkout/bin/ii-control-center serve" ]]
 if rg -n 'WRAPPER_(COMPILE|CREATE)_FAIL|Failed to load configuration|Type .* unavailable|is not a type|Cannot assign to non-existent property|ReferenceError:|TypeError:|Error loading QML' "$testroot/wrappers.log"; then
     exit 1
 fi
-printf '%s\n' 'PASS: actual host qs.Ui creates Bar/Runtime, correct child launch, and controlled Process failure/retry signal handling.'
+printf '%s\n' 'PASS: actual host creates Runtime, correct child launch, and controlled Process failure/retry signal handling.'

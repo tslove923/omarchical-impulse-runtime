@@ -4,9 +4,11 @@ set -euo pipefail
 
 mode=check
 allow_aur=false
+control_center=false
 for arg in "$@"; do
     case "$arg" in
         --install) mode=install ;;
+        --control-center) control_center=true ;;
         --check) mode=check ;;
         --aur) allow_aur=true ;;
         --help|-h)
@@ -21,12 +23,16 @@ done
 data_root="${XDG_DATA_HOME:-$HOME/.local/share}/omarchy-ii-native-control-center"
 venv="$data_root/venv"
 font_dir="${XDG_DATA_HOME:-$HOME/.local/share}/fonts/omarchy-ii-native-control-center"
+# QML imports require Qt modules even when the corresponding UI is not instantiated.
 packages=(qt6-base qt6-declarative qt6-5compat qt6-svg qt6-imageformats qt6-multimedia
     qt6-positioning qt6-wayland qt6-virtualkeyboard kirigami syntax-highlighting
-    networkmanager bluez bluez-utils wireplumber pipewire-pulse libpulse upower
-    brightnessctl ddcutil hyprsunset hyprpicker imagemagick wl-clipboard libnotify
-    jq curl git fontconfig python uv ydotool songrec easyeffects power-profiles-daemon
-    swappy tesseract tesseract-data-eng wf-recorder pavucontrol btop blueman nm-connection-editor)
+    jq curl git fontconfig python)
+if [[ "$control_center" == true ]]; then
+    packages+=(networkmanager bluez bluez-utils wireplumber pipewire-pulse libpulse upower
+        brightnessctl ddcutil hyprsunset hyprpicker imagemagick wl-clipboard libnotify
+        uv ydotool songrec easyeffects power-profiles-daemon swappy tesseract
+        tesseract-data-eng wf-recorder pavucontrol btop blueman nm-connection-editor)
+fi
 
 if ! command -v pacman >/dev/null; then
     printf '%s\n' 'This setup targets Arch Linux/Omarchy; pacman was not found.' >&2
@@ -65,9 +71,11 @@ fi
 if [[ "$mode" == install ]]; then
     mkdir -p "$data_root" "$font_dir"
     # Upstream uses Python 3.12 and these exact pins. Do not replace an existing venv.
+    if [[ "$control_center" == true ]]; then
     if [[ ! -x "$venv/bin/python" ]]; then uv venv --python 3.12 "$venv"; fi
     uv pip install --python "$venv/bin/python" \
         'materialyoucolor==2.0.10' 'pillow==11.1.0' 'numpy==2.2.2' 'opencv-contrib-python==4.12.0.88'
+    fi
 
     fetch_font() {
         local url="$1" target="$2" digest="$3" actual tmp
@@ -98,10 +106,12 @@ fi
 
 unresolved=0
 if command -v qs >/dev/null; then qs --version; else unresolved=1; fi
+if [[ "$control_center" == true ]]; then
 if [[ -x "$venv/bin/python" ]]; then
     "$venv/bin/python" -c 'import PIL, cv2, numpy, materialyoucolor; print("Python feature dependencies import successfully")' || unresolved=1
 else
     printf 'Python environment missing: %s\n' "$venv"; unresolved=1
+fi
 fi
 for family in 'Google Sans Flex' 'Material Symbols Rounded'; do
     if command -v fc-list >/dev/null && fc-list : family | grep -F "$family" >/dev/null; then
@@ -110,6 +120,7 @@ for family in 'Google Sans Flex' 'Material Symbols Rounded'; do
     fi
 done
 
+if [[ "$control_center" == true ]]; then
 printf '\n%s\n' 'Service state (inspection only; nothing enabled or restarted):'
 if command -v systemctl >/dev/null; then
     for unit in NetworkManager bluetooth power-profiles-daemon; do
@@ -122,5 +133,6 @@ printf '\n%s\n' \
     'OSK requires a running ydotoold with a user-accessible socket/uinput setup; see docs/DEPENDENCIES.md.' \
     'WARP is NOT configured by this installer: install cloudflare-warp-bin, start its daemon and enroll yourself.' \
     'No service, uinput permissions, account enrollment or network state was changed by this script.'
+fi
 if [[ "$mode" == check && ${#missing[@]} -gt 0 ]]; then unresolved=1; fi
 exit "$unresolved"

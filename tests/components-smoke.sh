@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Passive construction/binding test; no tile mainAction or device actions invoked.
 set -euo pipefail
+export II_NATIVE_FEATURES=${II_NATIVE_FEATURES-control-center,mpris,workspaces}
 checkout=$(realpath "${1:-$(dirname "$0")/..}")
 testroot=$(mktemp -d /tmp/ii-components-smoke.XXXXXXXX)
 export II_NATIVE_HOME="$testroot/profile" II_COMPONENT_ROOT="$testroot"

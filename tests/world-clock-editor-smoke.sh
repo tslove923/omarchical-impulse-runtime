@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Original sidebar + new editor on actual Wayland/private D-Bus and private profile.
 set -euo pipefail
+export II_NATIVE_FEATURES=${II_NATIVE_FEATURES-control-center,mpris,workspaces}
 checkout=$(realpath "${1:-$(dirname "$0")/..}")
 probe=$(mktemp -d /tmp/ii-clock-editor-smoke.XXXXXXXX)
 cp -a "$checkout/vendor" "$probe/vendor"

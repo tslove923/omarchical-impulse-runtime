@@ -1,92 +1,81 @@
-# Omarchical Impulse — Control Center
+# Omarchical Impulse — Runtime
 
-The Illogical Impulse control center, running alongside Omarchy without replacing
-its bar, window manager, or desktop.
+The shared, headless Illogical Impulse runtime for Omarchy.
 
-Plugin ID: `omarchical-impulse.control-center`.
-
-## What it does
-
-- Opens an Android-style quick-settings panel by hovering over the ii bar icon
-  for 400 ms or clicking it.
-- Provides in-panel Wi-Fi, Bluetooth, microphone, volume, and night-light controls.
-- Includes notifications, a calendar, a persistent to-do list, and editable world
-  clocks. Use the panel's edit mode to choose from 17 quick-toggle types.
-- Hosts the shared runtime used by the companion
-  [MPRIS](https://github.com/tslove923/omarchy-ii-mpris-indicator) and
-  [Workspaces](https://github.com/tslove923/omarchy-ii-workspaces) plugins.
-
-The calendar is a local month view, not a cloud-calendar integration. Device
-controls depend on the corresponding system services and hardware.
+Plugin ID: `omarchical-impulse.runtime`.
 
 ## How it works
 
-Omarchy loads a small bar button and a runtime service. The service starts one
-separate Quickshell process containing the actual upstream Illogical Impulse
-components, with its own QML namespace and private configuration. It does not
-start a second desktop, wallpaper manager, or full bar.
+One separate Quickshell process preserves upstream ii's own QML namespace and
+private profile. It starts only the elements enabled in Omarchy's configuration:
 
-The panel supplies the notification server while enabled. Installation hands
-notification ownership over from Omarchy; unrelated notification daemons are
-reported as conflicts rather than killed. Companion widgets share this process
-instead of each starting their own shell.
+| Element | What starts |
+| --- | --- |
+| [Control Center](https://github.com/tslove923/omarchy-ii-control-center) | Sidebar, notifications, and associated dialogs |
+| [MPRIS](https://github.com/tslove923/omarchy-ii-mpris-indicator) | Original media indicator and player popup |
+| [Workspaces](https://github.com/tslove923/omarchy-ii-workspaces) | Original workspace indicator and monitor-local model |
+
+Install any one element or combine them. **Control Center is not required for
+MPRIS or Workspaces.** Without Control Center, the runtime does not start its
+notification server, quick-settings panel, night-light service, or dialogs. Your
+existing notification daemon remains in charge. No second desktop or full bar
+is started. The source bundle includes all original components, but only selected
+components are instantiated.
 
 ## Install
 
-Requires Linux with an active Omarchy/Hyprland desktop and Quickshell. Run as your
-normal desktop user from a permanent checkout:
+On an active Omarchy/Hyprland desktop, as your normal user:
 
 ```sh
-git clone https://github.com/tslove923/omarchy-ii-control-center.git
-cd omarchy-ii-control-center
+git clone https://github.com/tslove923/omarchical-impulse-runtime.git
+cd omarchical-impulse-runtime
 ./bin/install --packages
 ```
 
-`--packages` installs missing official Arch dependencies, original fonts, and a
-private Python environment through the normal package-manager prompts. Use
-`./bin/install` if dependencies are already installed. The installer preserves a
-configuration backup and refuses to overwrite an unrelated plugin directory.
+Omit `--packages` when dependencies are already available. This creates the
+service entry, preserves a config backup, restarts Omarchy, and checks the new
+engine's PID and runtime's source-build identity. Then run an element's
+`bin/install` to add it in its existing or default bar position. Only Control
+Center installation changes notification ownership; it refuses unrelated daemons.
 
-NetworkManager, BlueZ, PipeWire, and other backends must be available for their
-respective controls. Optional tools and services are listed in
-[Dependencies](docs/DEPENDENCIES.md).
+## Updating and removing
 
-## Configuration and data
+After pulling changes in the runtime or an element, run that checkout's
+`./bin/install` again. Installation is also the update command: it always
+restarts the host and child, then verifies the running runtime against the
+installed source. `rescanPlugins` alone is **not** a reliable QML code update.
+A failed restart/build check is reported as failure, not a successful update.
 
-Add or position **Omarchical Impulse Control Center** in Omarchy's bar settings.
-The panel's own edit mode configures quick toggles and world clocks.
+Element `./bin/uninstall` removes only that element and retains the shared
+runtime and other widgets. Runtime `./bin/uninstall` refuses while elements
+still depend on it. Rollback records and backups live outside the plugin tree
+under `~/.local/state/omarchical-impulse.installations/`. Newer unrelated settings
+are preserved. Original widget records are retained in the backup; removal does not reactivate
+an old runtime-owning generation.
 
-The default private profile is `~/.local/state/omarchy/ii-native/`. It contains
-panel settings, to-dos, clocks, notification history, and the runtime log;
-Omarchy's own configuration is kept separate. `II_NATIVE_HOME` selects a different
-profile. This data path intentionally stays stable across plugin-name changes.
+The stable private profile remains `~/.local/state/omarchy/ii-native/` so settings,
+to-dos, clocks, and history survive the split. `II_NATIVE_HOME` selects an isolated
+profile. Moving the runtime preserves user data and only repoints a verified old
+Control Center runtime link. No personal data belongs in the source repository.
 
 ```sh
 ./bin/ii-control-center status
-./bin/ii-control-center open
-./bin/ii-control-center close
-./bin/uninstall
-```
-
-Uninstall restores the settings recorded by the installer while preserving newer
-unrelated edits and user data. See [Installation details](docs-INSTALL-NOTES.md).
-
-## Source and development
-
-The upstream shell is vendored from
-[end-4/dots-hyprland](https://github.com/end-4/dots-hyprland), with pinned source
-hashes, original licenses, and documented integration patches under `provenance/`.
-Additional clock and media components come from the attributed fork recorded
-there. Canonical adapters live under `native/`; packaged module copies are
-byte-checked against them.
-
-```sh
 python3 tests/verify-source.py
 python3 tests/test-profile.py
 python3 tests/test-installer.py
+bash tests/standalone-smoke.sh "$PWD"
 ```
 
-This is development software. Tested behavior and remaining limitations are
-recorded in [Verification](docs/VERIFICATION.md) and the
-[Release checklist](docs/PUBLIC-RELEASE-CHECKLIST.md), including unresolved
-panel-open and Cava archive-smoke checks. There is no tagged stable release.
+`II_NATIVE_FEATURES=mpris` (or `workspaces`, or a comma-separated list) selects
+components for isolated tests; normal installation reads Omarchy's enabled widget
+IDs. `II_NATIVE_RUNTIME` lets element helpers find a nonstandard runtime checkout.
+
+## Source and limitations
+
+The actual upstream shell is vendored from end-4/dots-hyprland with original
+licenses and pinned hashes under `provenance/`. Canonical adapters under `native/`
+are packaged using `bin/sync-native-modules` and byte-checked by the verifier.
+The reduced entrypoint is recorded in `provenance/entrypoint.qml`.
+
+This is development software, with no stable release tag. See
+[verification](docs/VERIFICATION.md) for observed coverage and remaining checks.

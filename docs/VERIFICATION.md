@@ -1,3 +1,30 @@
+# Runtime split verification — 2026-12-10
+
+The split keeps the original upstream UI; source hashes and packaged canonical
+adapter equality are verified by tests/verify-source.py.
+
+Observed on archultra using staged, isolated profiles and private session buses:
+
+- MPRIS only, Workspaces only, and both: reduced runtime ready with matching
+  source-build identity and exact selected feature set.
+- Each combination with no notification owner and an existing owner: original
+  owner unchanged; no Control Center IPC target; unselected bridge absent.
+- Four real host-wrapper tests: runtime service, Control Center, MPRIS, Workspaces.
+- Workspace model: synthetic occupancy, monitor conventions, icon fallback.
+- Media fixture: metadata/style/transport/artwork activation passed, 50 Cava points.
+- Full Control Center: panel open/close, notification persistence, Todo CRUD,
+  reload and process-restart persistence passed on a private bus/profile.
+- Local profile tests (4), installer/rollback/update checks (7), desktop scope (3).
+
+These runs do not prove every hardware control, multi-monitor hotplug, physical
+drag gesture, or long-term timing behavior. The earlier panel-open and zero-Cava
+archive failures below are historical observations; the current focused runs
+passed. There is no tagged stable release. File-only/rescan updates are not a
+supported success condition: bin/install forces host+child restart and verifies
+host PID, child build identity, and selected elements.
+
+## Earlier combined-package verification (historical)
+
 # Verification
 
 ## Live deployment, 2026-12-08

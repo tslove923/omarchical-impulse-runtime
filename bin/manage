@@ -94,8 +94,8 @@ def known_notification_owner(pid):
 
 
 def stop_children():
-    candidates=[ROOT/'bin/ii-control-center']
-    candidates += [PLUGINS/name/'bin/ii-control-center' for name in ('omarchical-impulse.control-center','trevor.ii-native-control-center')]
+    candidates=[PLUGINS/name/'bin/ii-control-center' for name in ('trevor.ii-native-control-center','omarchical-impulse.control-center')]
+    candidates.append(ROOT/'bin/ii-control-center')
     for launcher in candidates:
         if launcher.is_file():run([sys.executable,launcher,'stop'],timeout=10)
     # Wait for the shared profile lock to be released; do not race the new child.

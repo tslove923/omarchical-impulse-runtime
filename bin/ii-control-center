@@ -213,7 +213,7 @@ def serve():
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
     except BlockingIOError:
         return 0  # A service/monitor or launcher already owns the child.
-    os.set_inheritable(lock, True)
+    os.set_inheritable(lock, False)
     if not QS:
         raise RuntimeError("Missing Quickshell; run bin/setup-dependencies")
     # Never silently steal the desktop's notification bus name.
@@ -224,7 +224,17 @@ def serve():
     os.dup2(stream, 2)
     os.close(stream)
     print(f"Starting original ii sidebar: {SHELL}", flush=True)
-    os.execvpe(QS, [QS, "-n", "-p", str(SHELL)], environment())
+    # Keep flock in a supervisor, never in Quickshell or its long-running
+    # helpers (for example nmcli monitor). Otherwise a helper can outlive the
+    # engine and hold runtime.lock indefinitely after a successful quit.
+    import signal
+    child = subprocess.Popen([QS, "-n", "-p", str(SHELL)], env=environment(), close_fds=True)
+    def forward(signum, frame):
+        if child.poll() is None:
+            child.send_signal(signum)
+    signal.signal(signal.SIGTERM, forward)
+    signal.signal(signal.SIGINT, forward)
+    return child.wait()
 
 
 def main():

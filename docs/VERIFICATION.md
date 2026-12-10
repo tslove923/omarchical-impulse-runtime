@@ -14,6 +14,7 @@ Observed on archultra using staged, isolated profiles and private session buses:
 - Media fixture: metadata/style/transport/artwork activation passed, 50 Cava points.
 - Full Control Center: panel open/close, notification persistence, Todo CRUD,
   reload and process-restart persistence passed on a private bus/profile.
+- Supervisor lock-lifecycle regression: lock releases even while an engine helper survives.
 - Local profile tests (4), installer/rollback/update checks (7), desktop scope (3).
 
 These runs do not prove every hardware control, multi-monitor hotplug, physical

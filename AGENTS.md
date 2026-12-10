@@ -75,3 +75,7 @@ PID and child source-build identity, plus the selected feature set. Do not resta
 in a watched QML service's onCompleted handler (restart loop). Keep existing
 profile/venv/font paths stable. Remove only the requested element; retain runtime
 and other elements. Do not reactivate an old runtime-owning generation on removal.
+
+Keep runtime.lock in the Python supervisor with close_fds=True; never pass flock
+into Quickshell. Engine helpers such as nmcli monitor may survive engine exit.
+Run tests/test-lock-lifecycle.py before changing process ownership.

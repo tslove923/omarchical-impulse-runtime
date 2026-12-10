@@ -37,7 +37,15 @@ try:
     records={}
     for feature,checkout in roots.items():
         record_path=m.STATE/(feature+'.json')
-        if record_path.exists() and json.loads(record_path.read_text()).get('status')!='uninstalled':raise RuntimeError('Already managed; use element bin/install to update')
+        previous=json.loads(record_path.read_text()) if record_path.exists() else {}
+        if previous and previous.get('status')!='uninstalled':
+            if previous.get('status')!='installing' or Path(previous.get('root','')).resolve()!=checkout:
+                raise RuntimeError('Already managed; use element bin/install to update')
+            # A failed verification can leave the new IDs active. Keep the
+            # original baseline/handoff/ownership rather than creating a new one.
+            m.edit_install(document,feature)
+            records[feature]=previous
+            continue
         record={'plugin':m.IDS[feature],'backup':str(backup),'root':str(checkout),'createdSymlink':m.destination(checkout,m.IDS[feature]),'notificationsDisabled':False,'status':'installing'}
         record['legacySlots']=m.edit_install(document,feature)
         if feature=='control-center':

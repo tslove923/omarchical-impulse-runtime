@@ -69,7 +69,7 @@ Scope {
                 appliedTheme = key;
             }
             onSlotChanged: Qt.callLater(applyTheme)
-            visible: !!slot && (root.tick - slot.tick < 4)
+            visible: !!slot && slot.shown !== false && (root.tick - slot.tick < 4)
             anchors { top: true; left: true }
             margins { left: slot?.x ?? 0; top: slot?.y ?? 0 }
             implicitWidth: slot?.w ?? 240
@@ -109,6 +109,12 @@ Scope {
             next[name].theme = { family: family, size: Math.max(1, Math.min(64, size)), color: foreground };
             root.slots = next;
             return result;
+        }
+        function hide(name: string): void {
+            if (!root.slots[name]) return;
+            const next = Object.assign({}, root.slots);
+            next[name] = Object.assign({}, next[name], {shown: false});
+            root.slots = next;
         }
         function status(): string { return JSON.stringify({slots: root.slots, style: root.renderedStyle, open: GlobalStates.mediaControlsOpen, visualizerPoints: controls.visualizerPoints.length}); }
         function close(): void { GlobalStates.mediaControlsOpen = false; }

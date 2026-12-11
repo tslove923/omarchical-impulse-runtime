@@ -18,7 +18,7 @@ Scope {
             required property var modelData
             screen: modelData
             readonly property var slot: root.slots[modelData.name]
-            visible: !!slot && root.tick - slot.tick < 4
+            visible: !!slot && slot.shown !== false && root.tick - slot.tick < 4
             anchors { top: true; left: true }
             margins { left: slot?.x ?? 0; top: slot?.y ?? 0 }
             implicitWidth: slot?.w ?? 126
@@ -58,6 +58,12 @@ Scope {
             next[name] = {x: Math.max(0,x), y: Math.max(0,y), w: w, h: h, count: Math.max(1,Math.min(10,count)), icons: icons === 'true', vertical: vertical === 'true', tick: root.tick};
             root.slots = next;
             return 18 * (root.states[name]?.count ?? next[name].count);
+        }
+        function hide(name: string): void {
+            if (!root.slots[name]) return;
+            const next = Object.assign({}, root.slots);
+            next[name] = Object.assign({}, next[name], {shown: false});
+            root.slots = next;
         }
         function status(): string { return JSON.stringify({slots: root.slots, states: root.states}); }
     }

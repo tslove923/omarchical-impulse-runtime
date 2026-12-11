@@ -202,3 +202,16 @@ bash tests/world-clock-editor-smoke.sh "$PWD"
 This checks an added clock survives a new process, removal is flushed to disk,
 and rapid add/remove saves coalesce correctly. Artifacts include both process logs
 and the final six-clock JSON. Fixture changes are confined to temporary profiles.
+
+## Fullscreen surface visibility — 2026-12-10
+
+Host adapters now forward the bar window's visibility and per-screen
+`underFullscreen` flag through explicit hide IPC. Native widgets retain overlay
+stacking above the host bar but unmap while that bar is hidden or under fullscreen;
+normal geometry updates restore them. The upstream UI is unchanged.
+
+Both real-host wrapper regressions drive fullscreen on/off while the host window
+stays mapped and require geometry → hide → geometry.
+`tests/bar-visibility-smoke.py` checks the actual native layer surfaces disappear
+and return through the compositor on a private bus/profile, without changing
+application fullscreen state, playback, or workspaces.

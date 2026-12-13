@@ -86,3 +86,8 @@ Credit work performed by OpenAI Codex with the commit trailer
 `Co-authored-by: Codex <codex@openai.com>`. Do not attribute Codex work to Claude.
 Preserve genuine author/co-author credits in inherited history; do not rewrite
 previous contributors' work to change the GitHub contributors display.
+
+Workspace orientation changes must recreate the original renderer: Qt Grid can
+retain old axis metrics despite updated child implicit sizes. Keep an 18px slot
+pitch independent of transient surface width; reserve host length on the proper
+axis. Run tests/workspace-orientation-smoke.py for repeated top/side round trips.

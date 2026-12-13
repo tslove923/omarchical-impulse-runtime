@@ -29,23 +29,48 @@ Scope {
             WlrLayershell.namespace: 'quickshell:nativeWorkspaces'
             // Host reloads must not cover this separate bar surface either.
             WlrLayershell.layer: WlrLayer.Overlay
-            OriginalBar.Workspaces {
-                id: workspaces
+            Loader {
+                id: renderer
                 anchors.centerIn: parent
-                vertical: slot?.vertical ?? false
-                requestedCount: slot?.count ?? 7
-                hostShowAppIcons: slot?.icons ?? true
-                // Compact host presentation; retain upstream masks and animations.
-                workspaceButtonWidth: slot?.vertical ? Math.min(panel.width, 18) : Math.min(18, panel.width / renderedCount)
-                onImplicitWidthChanged: record.restart()
-                onRenderedStateChanged: record.restart()
+                property bool verticalOrientation: panel.slot?.vertical ?? false
+                // Qt Grid can retain old axis measurements after a live flip.
+                // Recreate the original renderer, not its visual implementation.
+                onVerticalOrientationChanged: {
+                    active = false;
+                    Qt.callLater(() => { active = true; });
+                }
+                sourceComponent: Component {
+                    OriginalBar.Workspaces {
+                        vertical: renderer.verticalOrientation
+                        requestedCount: panel.slot?.count ?? 7
+                        hostShowAppIcons: panel.slot?.icons ?? true
+                        // Keep slot pitch independent of transient host geometry.
+                        workspaceButtonWidth: 18
+                        onImplicitWidthChanged: record.restart()
+                        onImplicitHeightChanged: record.restart()
+                        onRenderedStateChanged: record.restart()
+                        Component.onCompleted: record.restart()
+                    }
+                }
             }
             Timer {
                 id: record
                 interval: 30
                 onTriggered: {
+                    const workspaces = renderer.item;
+                    if (!workspaces) return;
+                    const state = JSON.parse(workspaces.renderedState);
+                    const positions = [];
+                    function visit(item) {
+                        if (item.index !== undefined && item.wsId !== undefined)
+                            positions.push({index: item.index, x: item.x, y: item.y});
+                        for (const child of item.children || []) visit(child);
+                    }
+                    visit(workspaces);
+                    state.layout = {vertical: workspaces.vertical,
+                        slotSize: workspaces.workspaceButtonWidth, positions: positions};
                     const next = Object.assign({}, root.states);
-                    next[modelData.name] = JSON.parse(workspaces.renderedState);
+                    next[modelData.name] = state;
                     root.states = next;
                 }
             }

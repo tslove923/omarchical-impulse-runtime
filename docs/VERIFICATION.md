@@ -215,3 +215,17 @@ stays mapped and require geometry → hide → geometry.
 `tests/bar-visibility-smoke.py` checks the actual native layer surfaces disappear
 and return through the compositor on a private bus/profile, without changing
 application fullscreen state, playback, or workspaces.
+
+## Workspace orientation round trips — 2026-12-13
+
+Reproduced stale Qt Grid measurements in the reused upstream workspace item:
+after horizontal → vertical → horizontal, label/icon rows retained a 46px pitch
+instead of 18px. The native adapter now recreates the original upstream renderer
+on orientation changes and keeps slot pitch independent of temporary host sizes.
+The host adapter reserves length on the correct axis for side bars.
+
+`tests/workspace-orientation-smoke.py` passed three private-profile cycles of
+top → left → top → right → top (15 states), checking every original background,
+label and icon delegate position. Host orientation dimensions, fullscreen
+hide/restore, model behavior, and source/packaged-copy checks also passed. No
+application, workspace or production bar-position changes were used by tests.

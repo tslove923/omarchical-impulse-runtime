@@ -229,3 +229,18 @@ top → left → top → right → top (15 states), checking every original back
 label and icon delegate position. Host orientation dimensions, fullscreen
 hide/restore, model behavior, and source/packaged-copy checks also passed. No
 application, workspace or production bar-position changes were used by tests.
+
+## Independent native clock — 2026-12-18
+
+Added clock feature selection and incremental trevor.ii-clock migration. Original
+ClockWidget, VerticalClockWidget and ClockWidgetPopup provide the UI and services.
+Optional format and nativeSlot properties retain upstream defaults; popup placement
+is screen/edge-local only when a native slot is supplied. Readable clock-host.patch
+and SHA256 records cover every modified upstream file.
+
+Clock-only and combined selections passed with/without an existing notification
+owner. Eighteen top/side/bottom states preserve stable horizontal dimensions.
+Real Omarchy imports pass reserved-axis sizing and fullscreen hide/restore.
+Original popup construction passes top/left/right/bottom anchors and hide using
+synthetic hover, without pointer injection or production layout changes.
+Physical pointer hover/drag and multiple-monitor hotplug remain unverified.

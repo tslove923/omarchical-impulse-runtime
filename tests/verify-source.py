@@ -62,7 +62,7 @@ for relative, metadata in extensions.items():
     check(bool(re.fullmatch(r"[a-f0-9]{40}", metadata.get("revision", ""))), f"Extension lacks pinned revision: {relative}")
     path = inside(VENDOR, relative)
     check(path.is_file() and digest(path) == metadata.get("sha256"), f"Extension differs from recorded original source: {relative}")
-mounts = {"modules/nativeWorldClocks": "native/worldClocks", "modules/nativeMediaBridge": "native/mpris", "modules/nativeWorkspacesBridge": "native/workspaces"}
+mounts = {"modules/nativeClockBridge": "native/clock", "modules/nativeWorldClocks": "native/worldClocks", "modules/nativeMediaBridge": "native/mpris", "modules/nativeWorkspacesBridge": "native/workspaces"}
 adapter_inventory = set()
 for relative, target in mounts.items():
     mount = VENDOR / relative

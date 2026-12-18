@@ -7,11 +7,14 @@ import qs.modules.ii.bar as Bar
 
 Item {
     id: root
+    property var nativeSlot: null
+    property string timeText: DateTime.time
+    property string dateText: DateTime.shortDate
     property bool borderless: Config.options.bar.borderless
     implicitHeight: column.implicitHeight
     implicitWidth: Appearance.sizes.verticalBarWidth
 
-    readonly property string dateTimeString: DateTime.time
+    readonly property string dateTimeString: root.timeText
     readonly property bool hasAmPm: dateTimeString.toLowerCase().includes("am") || dateTimeString.toLowerCase().includes("pm")
 
     Column {
@@ -44,7 +47,7 @@ Item {
             anchors.horizontalCenter: parent.horizontalCenter
             font.pixelSize: Appearance.font.pixelSize.smallest
             color: Appearance.colors.colOnLayer1
-            text: DateTime.shortDate
+            text: root.dateText
         }
     }
 
@@ -55,6 +58,7 @@ Item {
 
         Bar.ClockWidgetPopup {
             hoverTarget: mouseArea
+            nativeSlot: root.nativeSlot
         }
     }
 }

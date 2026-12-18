@@ -6,6 +6,9 @@ import QtQuick.Layouts
 
 Item {
     id: root
+    property var nativeSlot: null
+    property string timeText: DateTime.time
+    property string dateText: DateTime.longDate
     property bool borderless: Config.options.bar.borderless
     property bool showDate: Config.options.bar.verbose
     implicitWidth: rowLayout.implicitWidth
@@ -19,7 +22,7 @@ Item {
         StyledText {
             font.pixelSize: Appearance.font.pixelSize.large
             color: Appearance.colors.colOnLayer1
-            text: DateTime.time
+            text: root.timeText
         }
 
         StyledText {
@@ -33,7 +36,7 @@ Item {
             visible: root.showDate
             font.pixelSize: Appearance.font.pixelSize.small
             color: Appearance.colors.colOnLayer1
-            text: DateTime.longDate
+            text: root.dateText
         }
     }
 
@@ -44,6 +47,7 @@ Item {
 
         ClockWidgetPopup {
             hoverTarget: mouseArea
+            nativeSlot: root.nativeSlot
         }
     }
 }

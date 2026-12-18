@@ -13,3 +13,6 @@ previous implementations. They are not attribution for the Codex work above.
 
 Original upstream Illogical Impulse authorship, licenses, and source provenance
 remain unchanged; see the shared runtime's `provenance/` records.
+
+OpenAI Codex added the independent native clock integration on 2026-12-18,
+including original component reuse, per-screen popup compatibility and tests.

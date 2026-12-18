@@ -19,6 +19,7 @@ QS = os.environ.get("II_NATIVE_QS") or shutil.which("qs") or shutil.which("quick
 
 
 FEATURE_IDS = {
+    "clock": ("omarchical-impulse.clock",),
     "control-center": ("omarchical-impulse.control-center",),
     "mpris": ("omarchical-impulse.mpris",),
     "workspaces": ("omarchical-impulse.workspaces",),

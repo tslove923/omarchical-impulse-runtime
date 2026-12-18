@@ -17,8 +17,9 @@ CONFIG_HOME = Path(os.environ.get('XDG_CONFIG_HOME', str(Path.home()/'.config'))
 CONFIG = CONFIG_HOME/'omarchy/shell.json'
 PLUGINS = CONFIG_HOME/'omarchy/plugins'
 STATE = Path(os.environ.get('XDG_STATE_HOME', str(Path.home()/'.local/state')))/'omarchical-impulse.installations'
-IDS = {name: 'omarchical-impulse.'+name for name in ('runtime','control-center','mpris','workspaces')}
+IDS = {name: 'omarchical-impulse.'+name for name in ('runtime','control-center','mpris','workspaces','clock')}
 LEGACY = {
+    'clock': ('trevor.ii-clock',),
     'runtime': (),
     'control-center': ('trevor.ii-native-control-center','trevor.ii-control-center'),
     'mpris': ('trevor.ii-native-mpris','trevor.ii-mpris-indicator'),
@@ -182,7 +183,7 @@ def edit_install(document, feature):
                 rows.insert(min(slot['index'],len(rows)),replacement)
         elif feature=='runtime':document['plugins'].append({'id':current})
         else:
-            section={'control-center':'right','mpris':'left','workspaces':'center'}[feature]
+            section={'control-center':'right','mpris':'left','workspaces':'center','clock':'centerEnd'}[feature]
             document.setdefault('bar',{}).setdefault('layout',{}).setdefault(section,[]).append({'id':current})
     document['disabledPlugins']=[p for p in document.get('disabledPlugins',[]) if p!=current]
     return original
@@ -209,7 +210,7 @@ def manage(action, feature, checkout, packages=False):
     record=json.loads(record_path.read_text()) if record_path.exists() else {}
     if record.get('status')=='uninstalled':record={}
     if action=='uninstall':
-        if feature=='runtime' and any(present(document,IDS[name]) for name in ('control-center','mpris','workspaces')):
+        if feature=='runtime' and any(present(document,IDS[name]) for name in ('control-center','mpris','workspaces','clock')):
             raise RuntimeError('Remove dependent elements before removing the shared runtime')
         if not record:raise RuntimeError('No installation record; refusing to guess rollback')
         edit_uninstall(document,feature,record)

@@ -69,5 +69,20 @@
     "originalSha256": "f2254462962a72b2522148919e17cf204bd80151ea6a284f7070cdc6e6a32367",
     "sha256": "afe18bfeedaad725d5bea25e918e63aaa26bd6b4f0ff5c5f3afa89be4dd93554",
     "reason": "Repair new-network password submission using nmcli stdin, retain retry target, report errors, and refresh/clear live connection state. Preserve upstream dialog and service. See patches/wifi-connections.patch."
+  },
+  "modules/ii/bar/ClockWidget.qml": {
+    "originalSha256": "3b154c14eb92c6de493281b2c8093778a49826695b8ac72891306cafba3d6780",
+    "sha256": "2885ed67d143933502f787a158a4724785357467e9356488322c3d95d62f9cc7",
+    "reason": "Optional native clock host format and per-screen popup placement; retain original UI, services and unchanged upstream defaults. See patches/clock-host.patch."
+  },
+  "modules/ii/verticalBar/VerticalClockWidget.qml": {
+    "originalSha256": "8ded72be1abf3674abe20ca15cc2901ed6899d12a15df2c8e9cddd08d4b4ae0e",
+    "sha256": "37ddd5f15ee1c7bff222311c1f189f92df9429f3b75455bee129925c43c0cbed",
+    "reason": "Optional native clock host format and per-screen popup placement; retain original UI, services and unchanged upstream defaults. See patches/clock-host.patch."
+  },
+  "modules/ii/bar/StyledPopup.qml": {
+    "originalSha256": "717d9137b456386e79989c7aa9ac579a1605194f32ba52b3351105c952097d41",
+    "sha256": "0e94e7f724248be3e9aa32fb0a240f29ef8df537cc7dc5750e05b258052d9c69",
+    "reason": "Optional native clock host format and per-screen popup placement; retain original UI, services and unchanged upstream defaults. See patches/clock-host.patch."
   }
 }

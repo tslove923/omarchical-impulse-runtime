@@ -7,7 +7,7 @@ export XDG_RUNTIME_DIR=${XDG_RUNTIME_DIR:-/run/user/$(id -u)}
 export WAYLAND_DISPLAY=${WAYLAND_DISPLAY:-wayland-1}
 export HYPRLAND_INSTANCE_SIGNATURE=${HYPRLAND_INSTANCE_SIGNATURE:-$(hyprctl instances -j | jq -r '.[0].instance')}
 export II_TEST_CHECKOUT="$checkout"
-for elements in '' mpris workspaces mpris,workspaces; do
+for elements in '' clock mpris workspaces clock,mpris,workspaces; do
     for existing_owner in no yes; do
         export II_NATIVE_FEATURES="$elements"
         export II_EXISTING_OWNER="$existing_owner"
@@ -45,8 +45,8 @@ done
 jq -e '.ready and (.build == .expectedBuild)' "$II_NATIVE_HOME/status.json"
 [[ $(jq -r '.features | join(",")' "$II_NATIVE_HOME/status.json") == "$II_NATIVE_FEATURES" ]]
 runtime="$II_TEST_CHECKOUT/vendor/ii/shell.qml"
-for element in mpris workspaces; do
-    target=nativeMedia; [[ "$element" != workspaces ]] || target=nativeWorkspaces
+for element in clock mpris workspaces; do
+    target=nativeMedia; [[ "$element" != clock ]] || target=nativeClock; [[ "$element" != workspaces ]] || target=nativeWorkspaces
     if [[ ",$II_NATIVE_FEATURES," == *",$element,"* ]]; then
         qs --no-color ipc -p "$runtime" call "$target" status | jq -e 'type == "object"'
     else

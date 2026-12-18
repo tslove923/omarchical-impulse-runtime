@@ -18,6 +18,7 @@ import qs.modules.ii.notificationPopup
 import qs.modules.ii.regionSelector
 import qs.modules.ii.onScreenKeyboard
 import qs.modules.nativeMediaBridge
+import qs.modules.nativeClockBridge
 import qs.modules.nativeWorkspacesBridge
 import qs.modules.ii.sessionScreen
 
@@ -31,6 +32,7 @@ ShellRoot {
     LazyLoader {
         active: Config.ready
         component: Scope {
+            LazyLoader { active: elements.includes("clock"); component: NativeClockBridge {} }
             LazyLoader { active: elements.includes("mpris"); component: NativeMediaBridge {} }
             LazyLoader { active: elements.includes("workspaces"); component: NativeWorkspacesBridge {} }
         }

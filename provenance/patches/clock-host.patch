@@ -1,0 +1,130 @@
+--- a/modules/ii/bar/ClockWidget.qml
++++ b/modules/ii/bar/ClockWidget.qml
+@@ -6,6 +6,9 @@
+ 
+ Item {
+     id: root
++    property var nativeSlot: null
++    property string timeText: DateTime.time
++    property string dateText: DateTime.longDate
+     property bool borderless: Config.options.bar.borderless
+     property bool showDate: Config.options.bar.verbose
+     implicitWidth: rowLayout.implicitWidth
+@@ -19,7 +22,7 @@
+         StyledText {
+             font.pixelSize: Appearance.font.pixelSize.large
+             color: Appearance.colors.colOnLayer1
+-            text: DateTime.time
++            text: root.timeText
+         }
+ 
+         StyledText {
+@@ -33,7 +36,7 @@
+             visible: root.showDate
+             font.pixelSize: Appearance.font.pixelSize.small
+             color: Appearance.colors.colOnLayer1
+-            text: DateTime.longDate
++            text: root.dateText
+         }
+     }
+ 
+@@ -44,6 +47,7 @@
+ 
+         ClockWidgetPopup {
+             hoverTarget: mouseArea
++            nativeSlot: root.nativeSlot
+         }
+     }
+ }
+--- a/modules/ii/verticalBar/VerticalClockWidget.qml
++++ b/modules/ii/verticalBar/VerticalClockWidget.qml
+@@ -7,11 +7,14 @@
+ 
+ Item {
+     id: root
++    property var nativeSlot: null
++    property string timeText: DateTime.time
++    property string dateText: DateTime.shortDate
+     property bool borderless: Config.options.bar.borderless
+     implicitHeight: column.implicitHeight
+     implicitWidth: Appearance.sizes.verticalBarWidth
+ 
+-    readonly property string dateTimeString: DateTime.time
++    readonly property string dateTimeString: root.timeText
+     readonly property bool hasAmPm: dateTimeString.toLowerCase().includes("am") || dateTimeString.toLowerCase().includes("pm")
+ 
+     Column {
+@@ -44,7 +47,7 @@
+             anchors.horizontalCenter: parent.horizontalCenter
+             font.pixelSize: Appearance.font.pixelSize.smallest
+             color: Appearance.colors.colOnLayer1
+-            text: DateTime.shortDate
++            text: root.dateText
+         }
+     }
+ 
+@@ -55,6 +58,7 @@
+ 
+         Bar.ClockWidgetPopup {
+             hoverTarget: mouseArea
++            nativeSlot: root.nativeSlot
+         }
+     }
+ }
+--- a/modules/ii/bar/StyledPopup.qml
++++ b/modules/ii/bar/StyledPopup.qml
+@@ -9,20 +9,23 @@
+ LazyLoader {
+     id: root
+ 
++    // Optional native host placement; upstream defaults are unchanged.
++    property var nativeSlot: null
+     property Item hoverTarget
+     default property Item contentItem
+     property real popupBackgroundMargin: 0
+ 
+-    active: hoverTarget && hoverTarget.containsMouse
++    active: hoverTarget && hoverTarget.containsMouse && (!nativeSlot || nativeSlot.shown !== false)
+ 
+     component: PanelWindow {
+         id: popupWindow
+         color: "transparent"
++        screen: root.hoverTarget?.QsWindow.window?.screen ?? Quickshell.screens[0]
+ 
+-        anchors.left: !Config.options.bar.vertical || (Config.options.bar.vertical && !Config.options.bar.bottom)
+-        anchors.right: Config.options.bar.vertical && Config.options.bar.bottom
+-        anchors.top: Config.options.bar.vertical || (!Config.options.bar.vertical && !Config.options.bar.bottom)
+-        anchors.bottom: !Config.options.bar.vertical && Config.options.bar.bottom
++        anchors.left: root.nativeSlot ? root.nativeSlot.position !== "right" : !Config.options.bar.vertical || (Config.options.bar.vertical && !Config.options.bar.bottom)
++        anchors.right: root.nativeSlot ? root.nativeSlot.position === "right" : Config.options.bar.vertical && Config.options.bar.bottom
++        anchors.top: root.nativeSlot ? root.nativeSlot.position !== "bottom" : Config.options.bar.vertical || (!Config.options.bar.vertical && !Config.options.bar.bottom)
++        anchors.bottom: root.nativeSlot ? root.nativeSlot.position === "bottom" : !Config.options.bar.vertical && Config.options.bar.bottom
+ 
+         implicitWidth: popupBackground.implicitWidth + Appearance.sizes.elevationMargin * 2 + root.popupBackgroundMargin
+         implicitHeight: popupBackground.implicitHeight + Appearance.sizes.elevationMargin * 2 + root.popupBackgroundMargin
+@@ -35,6 +38,7 @@
+         exclusiveZone: 0
+         margins {
+             left: {
++                if (root.nativeSlot) return root.nativeSlot.position === "left" ? root.nativeSlot.x + root.nativeSlot.w : Math.max(0, Math.min(popupWindow.screen.width - popupWindow.width, root.nativeSlot.x + (root.nativeSlot.w - popupWindow.width) / 2));
+                 if (!Config.options.bar.vertical) return root.QsWindow?.mapFromItem(
+                     root.hoverTarget, 
+                     (root.hoverTarget.width - popupBackground.implicitWidth) / 2, 0
+@@ -42,14 +46,15 @@
+                 return Appearance.sizes.verticalBarWidth
+             }
+             top: {
++                if (root.nativeSlot) return root.nativeSlot.position === "top" ? root.nativeSlot.y + root.nativeSlot.h : Math.max(0, Math.min(popupWindow.screen.height - popupWindow.height, root.nativeSlot.y + (root.nativeSlot.h - popupWindow.height) / 2));
+                 if (!Config.options.bar.vertical) return Appearance.sizes.barHeight;
+                 return root.QsWindow?.mapFromItem(
+                     root.hoverTarget, 
+                     (root.hoverTarget.height - popupBackground.implicitHeight) / 2, 0
+                 ).y;
+             }
+-            right: Appearance.sizes.verticalBarWidth
+-            bottom: Appearance.sizes.barHeight
++            right: root.nativeSlot ? popupWindow.screen.width - root.nativeSlot.x : Appearance.sizes.verticalBarWidth
++            bottom: root.nativeSlot ? popupWindow.screen.height - root.nativeSlot.y : Appearance.sizes.barHeight
+         }
+         WlrLayershell.namespace: "quickshell:popup"
+         WlrLayershell.layer: WlrLayer.Overlay

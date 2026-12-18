@@ -13,11 +13,12 @@ private profile. It starts only the elements enabled in Omarchy's configuration:
 | --- | --- |
 | [Control Center](https://github.com/tslove923/omarchy-ii-control-center) | Sidebar, notifications, and associated dialogs |
 | [MPRIS](https://github.com/tslove923/omarchy-ii-mpris-indicator) | Original media indicator and player popup |
+| [Clock](https://github.com/tslove923/omarchy-ii-clock) | Original horizontal/vertical clock and date/uptime/tasks popup |
 | [Workspaces](https://github.com/tslove923/omarchy-ii-workspaces) | Original workspace indicator and monitor-local model |
 
 Install any one element or combine them. **Control Center is not required for
-MPRIS or Workspaces.** Without Control Center, the runtime does not start its
-notification server, quick-settings panel, night-light service, or dialogs. Your
+MPRIS, Workspaces or Clock.** Without Control Center, the runtime does not start its
+notification server, quick-settings panel, night-light service, or Control Center dialogs. Your
 existing notification daemon remains in charge. No second desktop or full bar
 is started. The source bundle includes all original components, but only selected
 components are instantiated.

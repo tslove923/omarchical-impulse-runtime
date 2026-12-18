@@ -10,7 +10,7 @@ singletons or substitute native app windows for its in-panel dialogs.
 
 ## Architecture
 
-- Omarchy loads only `ui/Runtime.qml`. The three elements own their separate bar adapters.
+- Omarchy loads only `ui/Runtime.qml`. The elements own their separate bar adapters.
 - The headless service owns a separate Quickshell process rooted at `vendor/ii`. Each
   process therefore gets its correct, independent virtual `qs` namespace.
   Importing both full shells into one root is not equivalent.
@@ -91,3 +91,5 @@ Workspace orientation changes must recreate the original renderer: Qt Grid can
 retain old axis metrics despite updated child implicit sizes. Keep an 18px slot
 pitch independent of transient surface width; reserve host length on the proper
 axis. Run tests/workspace-orientation-smoke.py for repeated top/side round trips.
+
+Clock uses original horizontal/vertical components and popup. Preserve optional nativeSlot defaults in StyledPopup so non-clock popups remain unchanged. Test clock-only isolation, custom formats, orientation round trips and popup edges before deployment.

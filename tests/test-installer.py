@@ -67,7 +67,7 @@ class Lifecycle(unittest.TestCase):
         from unittest.mock import patch
         with tempfile.TemporaryDirectory() as temp:
             config=Path(temp)/'omarchy/shell.json';config.parent.mkdir()
-            for feature in ('mpris','workspaces','control-center'):
+            for feature in ('clock','mpris','workspaces','control-center'):
                 config.write_text(json.dumps({'plugins':[], 'bar':{'layout':{'left':[{'id':m.IDS[feature]}]}}, 'disabledPlugins':[]}))
                 with patch.dict(l['features'].__globals__['os'].environ, {'II_NATIVE_ORIGINAL_CONFIG_HOME':temp}, clear=True):
                     self.assertEqual(l['features'](),[feature])

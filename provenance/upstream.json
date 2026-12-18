@@ -943,16 +943,19 @@
   },
   "adaptedFiles": [
     "modules/common/Directories.qml",
+    "modules/ii/bar/ClockWidget.qml",
     "modules/ii/bar/Media.qml",
+    "modules/ii/bar/StyledPopup.qml",
     "modules/ii/bar/Workspaces.qml",
     "modules/ii/mediaControls/MediaControls.qml",
     "modules/ii/mediaControls/PlayerControl.qml",
     "modules/ii/notificationPopup/NotificationPopup.qml",
     "modules/ii/sidebarRight/SidebarRightContent.qml",
-    "services/MprisController.qml",
-    "shell.qml",
-    "services/Network.qml",
     "modules/ii/sidebarRight/wifiNetworks/WifiDialog.qml",
-    "modules/ii/sidebarRight/wifiNetworks/WifiNetworkItem.qml"
+    "modules/ii/sidebarRight/wifiNetworks/WifiNetworkItem.qml",
+    "modules/ii/verticalBar/VerticalClockWidget.qml",
+    "services/MprisController.qml",
+    "services/Network.qml",
+    "shell.qml"
   ]
 }

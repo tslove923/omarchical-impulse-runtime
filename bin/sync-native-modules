@@ -4,7 +4,7 @@ from pathlib import Path
 import shutil
 
 root = Path(__file__).resolve().parent.parent
-for module, source in (("nativeWorldClocks", "worldClocks"), ("nativeMediaBridge", "mpris"), ("nativeWorkspacesBridge", "workspaces")):
+for module, source in (("nativeClockBridge", "clock"), ("nativeWorldClocks", "worldClocks"), ("nativeMediaBridge", "mpris"), ("nativeWorkspacesBridge", "workspaces")):
     canonical = root / "native" / source
     destination = root / "vendor/ii/modules" / module
     if destination.is_symlink():
@@ -13,4 +13,4 @@ for module, source in (("nativeWorldClocks", "worldClocks"), ("nativeMediaBridge
         destination.unlink()  # only our namespace link; canonical files remain
     shutil.copytree(canonical, destination, dirs_exist_ok=True,
                     ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
-print("Packaged all three native modules; verify with tests/verify-source.py.")
+print("Packaged all native modules; verify with tests/verify-source.py.")

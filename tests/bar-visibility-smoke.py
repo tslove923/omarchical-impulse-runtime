@@ -19,7 +19,7 @@ def wait_for(check):
         time.sleep(.1)
     raise AssertionError('Timed out waiting for native visibility transition')
 with tempfile.TemporaryDirectory(prefix='impulse-visibility-') as temporary:
-    os.environ.update(II_NATIVE_HOME=temporary,II_NATIVE_FEATURES='mpris,workspaces',LANG='C.UTF-8')
+    os.environ.update(II_NATIVE_HOME=temporary,II_NATIVE_FEATURES='clock,mpris,workspaces',LANG='C.UTF-8')
     os.environ.setdefault('XDG_RUNTIME_DIR',f'/run/user/{os.getuid()}')
     os.environ.setdefault('WAYLAND_DISPLAY','wayland-1')
     os.environ.setdefault('HYPRLAND_INSTANCE_SIGNATURE',json.loads(output(['hyprctl','instances','-j']))[0]['instance'])
@@ -44,14 +44,16 @@ with tempfile.TemporaryDirectory(prefix='impulse-visibility-') as temporary:
             def layers():
                 data=json.loads(output(['hyprctl','layers','-j']))
                 return {entry['namespace'] for screen in data.values() for level in screen['levels'].values() for entry in level if entry.get('pid')==pid}
-            media='quickshell:nativeMedia';workspaces='quickshell:nativeWorkspaces'
+            media='quickshell:nativeMedia';workspaces='quickshell:nativeWorkspaces';clock='quickshell:nativeClock'
             def geometry():
+                ipc('nativeClock','geometry',name,'500','100','180','32','false','top','HH:mm','ddd','true')
                 ipc('nativeMedia','geometry',name,'100','100','180','30')
                 ipc('nativeWorkspaces','geometry',name,'300','100','126','30','7','true','false')
-            geometry();wait_for(lambda:{media,workspaces}<=layers())
+            geometry();wait_for(lambda:{media,workspaces,clock}<=layers())
             ipc('nativeMedia','hide',name);wait_for(lambda:media not in layers() and workspaces in layers())
-            ipc('nativeWorkspaces','hide',name);wait_for(lambda:not ({media,workspaces}&layers()))
-            geometry();wait_for(lambda:{media,workspaces}<=layers())
+            ipc('nativeClock','hide',name);wait_for(lambda:clock not in layers())
+            ipc('nativeWorkspaces','hide',name);wait_for(lambda:not ({media,workspaces,clock}&layers()))
+            geometry();wait_for(lambda:{media,workspaces,clock}<=layers())
             print('PASS compositor confirms per-element hide and geometry-driven restore')
         finally:
             subprocess.run([sys.executable,launcher,'stop'],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)

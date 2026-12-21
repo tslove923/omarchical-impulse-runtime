@@ -942,6 +942,7 @@
     "welcome.qml": "c7d725fcad41803ef0bfd069d8a44d56cfc0944f6c0b0cb82df9dd30344530b5"
   },
   "adaptedFiles": [
+    "services/Idle.qml",
     "modules/common/Directories.qml",
     "modules/ii/bar/ClockWidget.qml",
     "modules/ii/bar/Media.qml",

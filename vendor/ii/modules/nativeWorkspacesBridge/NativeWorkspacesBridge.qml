@@ -7,6 +7,7 @@ import qs.modules.ii.bar as OriginalBar
 
 Scope {
     id: root
+    property bool saverActive: false
     property var slots: ({})
     property int tick: 0
     property var states: ({})
@@ -18,7 +19,7 @@ Scope {
             required property var modelData
             screen: modelData
             readonly property var slot: root.slots[modelData.name]
-            visible: !!slot && slot.shown !== false && root.tick - slot.tick < 4
+            visible: !root.saverActive && !!slot && slot.shown !== false && root.tick - slot.tick < 4
             anchors { top: true; left: true }
             margins { left: slot?.x ?? 0; top: slot?.y ?? 0 }
             implicitWidth: slot?.w ?? 126

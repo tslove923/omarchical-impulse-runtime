@@ -1,0 +1,20 @@
+#!/usr/bin/env python3
+"""Run nmcli monitor with the same lifetime as its Quickshell parent."""
+import ctypes
+import os
+import select
+import signal
+
+parent = os.getppid()
+libc = ctypes.CDLL(None, use_errno=True)
+PR_SET_PDEATHSIG = 1
+if libc.prctl(PR_SET_PDEATHSIG, signal.SIGKILL, 0, 0, 0) != 0:
+    errno = ctypes.get_errno()
+    raise OSError(errno, os.strerror(errno))
+
+# Cover exit before prctl, including exit before Python got scheduled.
+# Quickshell owns the read end of this Process's stdout pipe.
+stdout = select.poll()
+stdout.register(1, select.POLLERR | select.POLLHUP)
+if os.getppid() == parent and not stdout.poll(0):
+    os.execlp("nmcli", "nmcli", "monitor")

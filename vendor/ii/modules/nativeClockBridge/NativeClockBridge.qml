@@ -10,6 +10,7 @@ import qs.modules.ii.verticalBar as OriginalVerticalBar
 // The upstream components own the time, date, layout and tasks/uptime popup.
 Scope {
     id: root
+    property bool saverActive: false
     property var slots: ({})
     property var states: ({})
     property int tick: 0
@@ -22,7 +23,7 @@ Scope {
             screen: modelData
             readonly property var slot: root.slots[modelData.name]
             readonly property var popupSlot: slot ? Object.assign({}, slot, {shown: panel.visible}) : null
-            visible: !!slot && slot.shown !== false && root.tick - slot.tick < 4
+            visible: !root.saverActive && !!slot && slot.shown !== false && root.tick - slot.tick < 4
             anchors { top: true; left: true }
             margins { left: slot?.x ?? 0; top: slot?.y ?? 0 }
             implicitWidth: slot?.w ?? 160

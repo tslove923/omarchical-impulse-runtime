@@ -12,6 +12,7 @@ import qs.modules.ii.mediaControls
 // boundary. The popup and original source files remain untouched.
 Scope {
     id: root
+    property bool saverActive: false
     property var slots: ({})
     property int tick: 0
     property real naturalWidth: 120
@@ -69,7 +70,7 @@ Scope {
                 appliedTheme = key;
             }
             onSlotChanged: Qt.callLater(applyTheme)
-            visible: !!slot && slot.shown !== false && (root.tick - slot.tick < 4)
+            visible: !root.saverActive && !!slot && slot.shown !== false && (root.tick - slot.tick < 4)
             anchors { top: true; left: true }
             margins { left: slot?.x ?? 0; top: slot?.y ?? 0 }
             implicitWidth: slot?.w ?? 240

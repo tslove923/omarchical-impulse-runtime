@@ -10,6 +10,8 @@
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import Quickshell.Wayland
+import Quickshell.Hyprland
 import qs
 import qs.services
 import qs.modules.common
@@ -23,6 +25,11 @@ import qs.modules.nativeWorkspacesBridge
 import qs.modules.ii.sessionScreen
 
 ShellRoot {
+    id: runtimeRoot
+    // Omarchy launches the saver on a special workspace; normal fullscreen
+    // checks only see the underlying workspace. Hide until the last saver exits.
+    readonly property bool saverActive: ToplevelManager.toplevels.values.some(t => t?.appId === "org.omarchy.screensaver")
+        || Hyprland.toplevels.values.some(t => t?.lastIpcObject?.class === "org.omarchy.screensaver")
     readonly property var elements: (Quickshell.env("II_NATIVE_FEATURES") || "").split(",")
     IpcHandler {
         target: "nativeRuntime"
@@ -32,9 +39,9 @@ ShellRoot {
     LazyLoader {
         active: Config.ready
         component: Scope {
-            LazyLoader { active: elements.includes("clock"); component: NativeClockBridge {} }
-            LazyLoader { active: elements.includes("mpris"); component: NativeMediaBridge {} }
-            LazyLoader { active: elements.includes("workspaces"); component: NativeWorkspacesBridge {} }
+            LazyLoader { active: elements.includes("clock"); component: NativeClockBridge { saverActive: runtimeRoot.saverActive } }
+            LazyLoader { active: elements.includes("mpris"); component: NativeMediaBridge { saverActive: runtimeRoot.saverActive } }
+            LazyLoader { active: elements.includes("workspaces"); component: NativeWorkspacesBridge { saverActive: runtimeRoot.saverActive } }
         }
     }
     LazyLoader {

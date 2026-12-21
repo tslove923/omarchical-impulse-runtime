@@ -6,6 +6,7 @@ pragma ComponentBehavior: Bound
 import Quickshell
 import Quickshell.Io
 import QtQuick
+import qs
 import qs.services.network
 
 /**
@@ -166,23 +167,36 @@ Singleton {
         updateNetworkStrength.running = true;
     }
 
-    // Reconcile missed/coalesced monitor events and NetworkManager restarts.
+    // Refresh on open and reconcile missed events only while the panel is visible.
     Timer {
         interval: 5000
-        running: true
+        running: GlobalStates.sidebarRightOpen
         repeat: true
-        onTriggered: {
-            root.update();
-            if (!subscriber.running) subscriber.running = true;
-        }
+        triggeredOnStart: true
+        onTriggered: root.update()
+    }
+
+    // Coalesce bursts; the monitor still keeps the closed panel's state current.
+    Timer {
+        id: monitorUpdate
+        interval: 150
+        onTriggered: root.update()
+    }
+
+    // Retry only the subscription if NetworkManager goes away.
+    Timer {
+        id: monitorRetry
+        interval: 5000
+        onTriggered: subscriber.running = true
     }
 
     Process {
         id: subscriber
         running: true
-        command: ["nmcli", "monitor"]
+        command: [Quickshell.env("II_NATIVE_NMCLI_MONITOR") || Quickshell.shellPath("../../bin/nmcli-monitor")]
+        onExited: monitorRetry.restart()
         stdout: SplitParser {
-            onRead: root.update()
+            onRead: monitorUpdate.restart()
         }
     }
 
@@ -257,7 +271,7 @@ Singleton {
     Process {
         id: updateNetworkStrength
         running: true
-        command: ["sh", "-c", "nmcli -f IN-USE,SIGNAL,SSID device wifi | awk '/^\\*/{if (NR!=1) {print $2}}'"]
+        command: ["sh", "-c", "nmcli -f IN-USE,SIGNAL,SSID device wifi list --rescan no | awk '/^\\*/{if (NR!=1) {print $2}}'"]
         stdout: StdioCollector {
             onStreamFinished: root.networkStrength = parseInt(text.trim()) || 0
         }

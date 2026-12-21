@@ -1,55 +1,47 @@
 pragma Singleton
-import qs.modules.common
 import QtQuick
 import Quickshell
-import Quickshell.Wayland
+import Quickshell.Io
 
-/**
- * A nice wrapper for date and time strings.
- */
+// Omarchy owns idle policy, including persistence across restarts. Do not
+// create a second compositor inhibitor or restore II's old Persistent bit.
 Singleton {
     id: root
-
-    property alias inhibit: idleInhibitor.enabled
-    inhibit: false
-
-    Connections {
-        target: Persistent
-        function onReadyChanged() {
-            if (!Persistent.isNewHyprlandInstance) {
-                root.inhibit = Persistent.states.idle.inhibit;
-            } else {
-                Persistent.states.idle.inhibit = root.inhibit;
-            }
-        }
-    }
-
+    readonly property string dir: Quickshell.env("HOME") + "/.local/state/omarchy/indicators"
+    property bool inhibit: false
     function toggleInhibit(active = null) {
-        if (active !== null) {
-            root.inhibit = active;
-        } else {
-            root.inhibit = !root.inhibit;
-        }
-        Persistent.states.idle.inhibit = root.inhibit;
+        if (writer.running) return
+        writer.command = ["omarchy-shell", "idle", active === null ? "toggle" : (active ? "disable" : "enable")]
+        writer.running = true
     }
-
-    IdleInhibitor {
-        id: idleInhibitor
-        window: PanelWindow {
-            // Inhibitor requires a "visible" surface
-            // Actually not lol
-            implicitWidth: 0
-            implicitHeight: 0
-            color: "transparent"
-            // Just in case...
-            anchors {
-                right: true
-                bottom: true
-            }
-            // Make it not interactable
-            mask: Region {
-                item: null
-            }
+    Process {
+        id: writer
+        onExited: code => {
+            if (code !== 0) console.warn("Omarchy idle IPC failed", code)
+            refresh.restart()
         }
+    }
+    FileView {
+        id: watcher
+        path: root.dir
+        watchChanges: true
+        printErrors: false
+        onFileChanged: refresh.restart()
+    }
+    Timer {
+        id: refresh
+        interval: 100
+        onTriggered: if (probe.running) restart(); else probe.running = true
+    }
+    Process {
+        id: probe
+        command: ["test", "-f", root.dir + "/stay-awake"]
+        running: true
+        onExited: code => { root.inhibit = code === 0; watcher.reload() }
+    }
+    IpcHandler {
+        target: "nativeIdle"
+        function stayAwake(): bool { return root.inhibit }
+        function toggle(): void { root.toggleInhibit() }
     }
 }

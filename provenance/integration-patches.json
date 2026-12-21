@@ -11,8 +11,8 @@
   },
   "modules/ii/sidebarRight/SidebarRightContent.qml": {
     "originalSha256": "cc832d7178de9b7245134a59660913431a93c85cf2d409005a2c7cf2fd870d03",
-    "sha256": "8922b20de00dfe12ab4b6ddef64303656505be0c1a2001699ecd1b0b782bbebd",
-    "reason": "Mount unchanged original fork world-clock renderer and user-requested edit-mode editor using original WindowDialog and widget primitives; persistent clock data is external to original renderer."
+    "sha256": "16a03f7d7e4cafd942d844d46ceee3570acea8cb3a748f6b7375ed6a0d1717af",
+    "reason": "Mount unchanged original fork world-clock renderer and user-requested edit-mode editor using original WindowDialog and widget primitives; persistent clock data is external to original renderer. Do not enable or rescan Wi-Fi automatically when opening the dialog. See patches/network-monitor-lifecycle.patch."
   },
   "modules/ii/bar/Media.qml": {
     "originalSha256": "18ccb2214fa34f7bacd5afffb2076bbb58dfa6c4da2fd89c88f96dda40b61e78",
@@ -57,8 +57,8 @@
   },
   "services/Network.qml": {
     "originalSha256": "e0da9a9a0d38ad1d90a3d39ef33a39c325ce313c9cb78895456d3f1f2a534aaa",
-    "sha256": "9a7b5d90d3f7d6b5b78282e7812ca26951802c732dfb3f7f9e5dba9c6856b71a",
-    "reason": "Repair new-network password submission using nmcli stdin, retain retry target, report errors, and refresh/clear live connection state. Preserve upstream dialog and service. See patches/wifi-connections.patch."
+    "sha256": "a0e83ae0b03c4b35d930472e12f47522ef780aea4b1358f1f416003212181cf3",
+    "reason": "Repair new-network password submission using nmcli stdin, retain retry target, report errors, and refresh/clear live connection state. Preserve upstream dialog and service. See patches/wifi-connections.patch. Bind the monitor to shell lifetime, poll only while the sidebar is open, and make status reads non-scanning. See patches/network-monitor-lifecycle.patch."
   },
   "modules/ii/sidebarRight/wifiNetworks/WifiDialog.qml": {
     "originalSha256": "7cdab3febdb24aee5a6bf83e3349a4131d665bbcaf2328d115d2076c3a2ce218",
@@ -84,5 +84,10 @@
     "originalSha256": "717d9137b456386e79989c7aa9ac579a1605194f32ba52b3351105c952097d41",
     "sha256": "0e94e7f724248be3e9aa32fb0a240f29ef8df537cc7dc5750e05b258052d9c69",
     "reason": "Optional native clock host format and per-screen popup placement; retain original UI, services and unchanged upstream defaults. See patches/clock-host.patch."
+  },
+  "services/Idle.qml": {
+    "originalSha256": "0b895a96183a0b1721b2f3d36e48d71649e0d46a1b0b25b19c569ed14be972c3",
+    "sha256": "5795e5bf4abbad8f99189c47d8fac48cca6fe0971f3e03cc7f8b55c7a5c36112",
+    "reason": "Bind Keep awake to Omarchy idle IPC and its indicator instead of a competing inhibitor. See patches/omarchy-idle.patch."
   }
 }

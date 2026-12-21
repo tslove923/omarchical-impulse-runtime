@@ -68,6 +68,7 @@ def environment():
         env[name] = str(BASE / sub)
     env.setdefault("ILLOGICAL_IMPULSE_VIRTUAL_ENV", str(Path(env.get("XDG_DATA_HOME", Path.home() / ".local/share")) / "omarchy-ii-native-control-center/venv"))
     env.setdefault("QT_QUICK_CONTROLS_STYLE", "Basic")
+    env["II_NATIVE_NMCLI_MONITOR"] = str(ROOT / "bin/nmcli-monitor")
     env["II_NATIVE_COLOR_SCRIPT"] = str(ROOT / "bin/shell-colors")
     env["II_NATIVE_MPRIS_COVER_HELPER"] = str(ROOT / "native/mpris/fetch-cover")
     return env

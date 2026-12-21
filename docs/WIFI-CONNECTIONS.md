@@ -27,8 +27,11 @@ fields are cleared after submission/cancellation. Empty/multiline inputs are
 rejected. Failures show a generic user-visible message without echoing secrets.
 Enterprise/802.1X and hidden-network setup remain in the existing Details editor.
 
-The service now refreshes access points on NetworkManager events and reconciles
-state every five seconds, restarting the monitor if it stops. Empty connection
+The service refreshes access points on NetworkManager events, refreshes on
+panel open, and reconciles every five seconds only while the panel is open.
+It retries the event subscription if the monitor stops. The Linux monitor
+helper ties the subscription to its Quickshell parent, including forced exits.
+Empty connection
 output clears the last network name and signal. Refresh in the Wi-Fi dialog
 requests a scan; ordinary polling only reads cached access points. Opening the
 dialog reads current state without changing connectivity. Disconnected Ethernet
@@ -42,9 +45,10 @@ refreshes until the connection/password operation ends.
   changes/escaped colons, empty/disconnected state, retained pending objects,
   and refresh wiring.
 - `bash tests/network-smoke.sh "$PWD"`: actual Quickshell service on archultra,
-  isolated D-Bus and fake `nmcli`. Exercises failed first connection, password
-  via stdin, successful retry, current SSID/list updates, missed-event polling,
-  disconnect clearing, and scan completion. No real connectivity changes.
+  offscreen with isolated D-Bus and fake `nmcli`. Exercises password retry,
+  closed-panel event updates without polling, open-panel refresh and fallback
+  polling, explicit scans, and monitor cleanup on normal and forced exits.
+  No real connectivity changes.
 - `bash tests/components-smoke.sh "$PWD"`: actual dialog/tile construction in
   an isolated profile and bus, no device actions.
 - Source/provenance, profile, installer, and whitespace checks passed.
